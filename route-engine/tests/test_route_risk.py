@@ -63,9 +63,7 @@ class TestRouteRisk(unittest.TestCase):
         cls.risk_service = RiskService()
         cls.risk_service.load()
         cls.config = RouteRiskConfig.from_env()
-        day_predictions = cls.risk_service._predictions
-        day_predictions = day_predictions[day_predictions["date"] == date(2025, 7, 15)]
-        cls.sample_segment_ids = day_predictions["road_segment_id"].head(12).tolist()
+        cls.sample_segment_ids = cls.risk_service.segment_ids_for_date(date(2025, 7, 15), limit=12)
 
     @classmethod
     def _ensure_client(cls):

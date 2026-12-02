@@ -1,1163 +1,370 @@
-import {
-  useMemo,
-  useState,
-} from "react";
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+
+import RouteMap from "../components/route-planner/RouteMap";
 
 import {
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
-
-import RouteMap from
-  "../components/route-planner/RouteMap";
-
-import {
+  formatCargo,
+  formatDistance,
+  formatDuration,
+  formatPlace,
+  formatRouteName,
+  formatTripDate,
+  formatVehicle,
   normalizeRiskLevel,
 } from "../utils/routeFormat";
 
 import "./RiskPrediction.css";
 
+const LEVEL_LABEL = {
+  LOW: "Low risk",
+  MEDIUM: "Medium risk",
+  HIGH: "High risk",
+  UNKNOWN: "Risk unknown",
+};
 
-// Format distance
-function formatDistance(
-  distance
-) {
-  const value =
-    Number(distance);
-
-  if (
-    !Number.isFinite(value)
-  ) {
-    return "—";
-  }
-
-  return `${Math.round(value)} km`;
+function formatScore(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "—";
+  // Scores are percentiles below 100; don't round 99.6 up to a perfect 100.
+  if (number >= 99.5 && number < 100) return number.toFixed(1);
+  return String(Math.round(number));
 }
 
-
-// Format route duration
-function formatDuration(
-  hours
-) {
-  const value =
-    Number(hours);
-
-  if (
-    !Number.isFinite(value)
-  ) {
-    return "—";
-  }
-
-  const totalMinutes =
-    Math.round(
-      value * 60
-    );
-
-  const hourValue =
-    Math.floor(
-      totalMinutes / 60
-    );
-
-  const minuteValue =
-    totalMinutes % 60;
-
-  if (
-    hourValue <= 0
-  ) {
-    return `${minuteValue}m`;
-  }
-
-  if (
-    minuteValue === 0
-  ) {
-    return `${hourValue}h`;
-  }
-
-  return `${hourValue}h ${minuteValue}m`;
+function levelClass(level) {
+  return `risk-pill risk-pill--${level.toLowerCase()}`;
 }
 
+/** Plain-language reasons built from the route numbers themselves. */
+function buildReasons(recommended, routes) {
+  if (!recommended) return [];
 
-// Format risk score
-function formatRiskScore(
-  score
-) {
-  const value =
-    Number(score);
+  const reasons = [];
+  const others = routes.filter((route) => route.routeId !== recommended.routeId);
+  const distances = routes.map((route) => route.distanceKm).filter(Number.isFinite);
+  const scores = routes.map((route) => route.risk?.score).filter(Number.isFinite);
+  const highCounts = routes
+    .map((route) => route.risk?.highRiskSegmentCount)
+    .filter(Number.isFinite);
 
-  if (
-    !Number.isFinite(value)
-  ) {
-    return "—";
+  const shortest = Math.min(...distances);
+  if (Number.isFinite(recommended.distanceKm)) {
+    if (recommended.distanceKm <= shortest) {
+      reasons.push(
+        others.length
+          ? `Shortest of the ${routes.length} routes (${formatDistance(recommended.distanceKm)}).`
+          : `The only route found (${formatDistance(recommended.distanceKm)}).`
+      );
+    } else {
+      reasons.push(
+        `${formatDistance(recommended.distanceKm - shortest)} longer than the shortest route, but safer overall.`
+      );
+    }
   }
 
-  return value.toFixed(1);
-}
-
-
-// Get readable risk level
-function getRiskLevel(
-  route
-) {
-  return normalizeRiskLevel(
-    route?.risk?.level
-  );
-}
-
-
-// Get CSS class for risk
-function getRiskClass(
-  level
-) {
-  if (
-    level === "HIGH"
-  ) {
-    return "risk-high";
+  const score = recommended.risk?.score;
+  if (Number.isFinite(score) && others.length && score <= Math.min(...scores)) {
+    reasons.push(`Lowest average risk (${formatScore(score)} out of 100).`);
   }
 
-  if (
-    level === "MEDIUM"
-  ) {
-    return "risk-medium";
+  const highCount = recommended.risk?.highRiskSegmentCount;
+  if (Number.isFinite(highCount) && others.length && highCount < Math.max(...highCounts)) {
+    reasons.push(`Fewer high-risk road segments (${highCount}) than at least one alternative.`);
   }
 
-  return "risk-low";
-}
+  const coverage = recommended.risk?.coveragePercent;
+  if (Number.isFinite(coverage)) {
+    reasons.push(`Risk data is available for ${Math.round(coverage)}% of its road segments.`);
+  }
 
+  return reasons;
+}
 
 function RiskPrediction() {
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  const location =
-    useLocation();
+  // Route data handed over from the route planner.
+  const routeData = location.state?.routeData || null;
+  const routes = Array.isArray(routeData?.routes) ? routeData.routes : [];
 
-  const navigate =
-    useNavigate();
-
-
-  // Route data transferred from Route Planner
-  const routeData =
-    location.state?.routeData ||
-    null;
-
-
-  // Select recommended route initially
-  const [
-    selectedRouteId,
-    setSelectedRouteId,
-  ] = useState(
-    routeData?.recommendedRouteId ||
-    routeData?.routes?.[0]?.routeId ||
-    null
+  const [selectedRouteId, setSelectedRouteId] = useState(
+    routeData?.recommendedRouteId || routes[0]?.routeId || null
   );
 
-
-  // Protect against direct navigation or refresh
-  if (
-    !routeData ||
-    !Array.isArray(
-      routeData.routes
-    ) ||
-    !routeData.routes.length
-  ) {
+  if (!routes.length) {
     return (
-      <div
-        className="
-          risk-prediction
-        "
-      >
-
-        <div
-          className="
-            risk-prediction__main
-          "
-        >
-
-          <section
-            className="
-              risk-prediction__empty
-            "
-          >
-
-            <span
-              className="
-                risk-prediction__eyebrow
-              "
-            >
-              Route Analysis
-            </span>
-
-            <h1>
-              No Route Data Available
-            </h1>
-
+      <div className="risk-prediction">
+        <main className="risk-prediction__main">
+          <section className="risk-prediction__empty">
+            <h1>No routes to compare yet</h1>
             <p>
-              Generate a route first
-              before analyzing route
-              risks.
+              Plan a trip first. You'll see each route's risk here, side by side
+              on a map.
             </p>
-
-            <button
-              type="button"
-
-              onClick={() =>
-                navigate(
-                  "/route-planner"
-                )
-              }
-            >
-              Go to Route Planner
-            </button>
-
+            <Link to="/route-planner" className="risk-prediction__button">
+              Plan a route
+            </Link>
           </section>
-
-        </div>
-
+        </main>
       </div>
     );
   }
 
-
-  const routes =
-    routeData.routes;
-
-
-  // Selected route data
+  const recommendedRouteId = routeData.recommendedRouteId;
+  const recommendedRoute =
+    routes.find((route) => route.routeId === recommendedRouteId) || null;
   const selectedRoute =
-    useMemo(() => {
-      return (
-        routes.find(
-          (route) =>
-            route.routeId ===
-            selectedRouteId
-        ) ||
-        routes[0]
-      );
-    }, [
-      routes,
-      selectedRouteId,
-    ]);
-
-
-  const selectedRiskLevel =
-    getRiskLevel(
-      selectedRoute
-    );
-
-
-  const selectedIncidents =
-    selectedRoute
-      ?.currentIncidents ||
-    [];
-
-
-  const recommendedRouteId =
-    routeData.recommendedRouteId;
-
-
-  const recommendedReason =
-    routeData.recommendedReason ||
-    routeData.analysis
-      ?.summary ||
-    "This route was selected by the route engine based on the configured distance and risk trade-off.";
-
-
-  const analysisReasons =
-    routeData.analysis
-      ?.reasons || [];
-
+    routes.find((route) => route.routeId === selectedRouteId) || routes[0];
+  const selectedIncidents = Array.isArray(selectedRoute?.currentIncidents)
+    ? selectedRoute.currentIncidents
+    : [];
+  const reasons = buildReasons(recommendedRoute, routes);
+  const recommendedLevel = normalizeRiskLevel(recommendedRoute?.risk?.level);
 
   return (
-    <div
-      className="
-        risk-prediction
-      "
-    >
-
-      <main
-        className="
-          risk-prediction__main
-        "
-      >
-
-        {/* =================================
-            PAGE HEADER
-        ================================= */}
-
-        <header
-          className="
-            risk-prediction__header
-          "
-        >
-
+    <div className="risk-prediction">
+      <main className="risk-prediction__main">
+        {/* Header */}
+        <header className="risk-prediction__header">
           <div>
-
-            <p
-              className="
-                risk-prediction__eyebrow
-              "
-            >
-              Logistics Intelligence
-            </p>
-
+            <p className="risk-prediction__context">Risk prediction</p>
             <h1>
-              Risk Prediction
+              {formatPlace(routeData.origin)}
+              <span aria-hidden="true"> → </span>
+              <span className="visually-hidden"> to </span>
+              {formatPlace(routeData.destination)}
             </h1>
-
-            <p
-              className="
-                risk-prediction__subtitle
-              "
-            >
-              Compare environmental
-              risks across available
-              transportation corridors
-              before selecting the
-              safest route.
+            <p className="risk-prediction__trip">
+              Departing {formatTripDate(routeData.departureDate)}
+              <span aria-hidden="true"> · </span>
+              {formatCargo(routeData.cargoType)}
+              {Number.isFinite(Number(routeData.weight)) ? `, ${routeData.weight} kg` : ""}
+              <span aria-hidden="true"> · </span>
+              {formatVehicle(routeData.vehicleType)}
             </p>
-
           </div>
-
 
           <button
             type="button"
-
-            className="
-              risk-prediction__back
-            "
-
-            onClick={() =>
-              navigate(
-                "/route-planner"
-              )
-            }
+            className="risk-prediction__back"
+            onClick={() => navigate("/route-planner")}
           >
-            ← Plan Another Route
+            Plan another trip
           </button>
-
         </header>
 
+        {routeData.demoFallback ? (
+          <p className="risk-prediction__notice" role="status">
+            These are sample routes because the route engine wasn't running.
+            The risk figures below are not real.
+          </p>
+        ) : null}
 
-        {/* =================================
-            ROUTE SUMMARY
-        ================================= */}
-
-        <section
-          className="
-            risk-prediction__summary
-          "
-        >
-
-          <div
-            className="
-              risk-prediction__summary-item
-            "
-          >
-
-            <span>
-              Origin
-            </span>
-
-            <strong>
-              {
-                routeData.origin
-              }
-            </strong>
-
-          </div>
-
-
-          <div
-            className="
-              risk-prediction__summary-arrow
-            "
-          >
-            →
-          </div>
-
-
-          <div
-            className="
-              risk-prediction__summary-item
-            "
-          >
-
-            <span>
-              Destination
-            </span>
-
-            <strong>
-              {
-                routeData.destination
-              }
-            </strong>
-
-          </div>
-
-
-          <div
-            className="
-              risk-prediction__summary-item
-            "
-          >
-
-            <span>
-              Departure
-            </span>
-
-            <strong>
-              {
-                routeData.departureDate ||
-                "—"
-              }
-            </strong>
-
-          </div>
-
-
-          <div
-            className="
-              risk-prediction__summary-item
-            "
-          >
-
-            <span>
-              Cargo
-            </span>
-
-            <strong>
-              {
-                routeData.cargoType ||
-                "—"
-              }
-            </strong>
-
-          </div>
-
-
-          <div
-            className="
-              risk-prediction__summary-item
-            "
-          >
-
-            <span>
-              Vehicle
-            </span>
-
-            <strong>
-              {
-                routeData.vehicleType ||
-                "—"
-              }
-            </strong>
-
-          </div>
-
-        </section>
-
-
-        {/* =================================
-            MAP
-        ================================= */}
-
-        <section
-          className="
-            risk-prediction__map-section
-          "
-        >
-
-          <div
-            className="
-              risk-prediction__section-heading
-            "
-          >
-
-            <div>
-
-              <h2>
-                Route Overview
-              </h2>
-
-              <p>
-                Select a route below
-                to highlight it on the
-                map.
-              </p>
-
-            </div>
-
-
-            <div
-              className="
-                risk-prediction__legend
-              "
-            >
-
+        {/* Map */}
+        <section className="risk-prediction__panel risk-prediction__map-section">
+          <div className="risk-prediction__section-heading">
+            <h2>Map</h2>
+            <div className="risk-prediction__legend" aria-label="Map legend">
               <span>
-                <i
-                  className="
-                    risk-prediction__legend-dot
-                    risk-prediction__legend-dot--recommended
-                  "
-                />
-
-                Recommended
+                <i className="risk-prediction__legend-line risk-prediction__legend-line--selected" />
+                Selected route
               </span>
-
               <span>
-                <i
-                  className="
-                    risk-prediction__legend-dot
-                    risk-prediction__legend-dot--alternative
-                  "
-                />
-
-                Alternatives
+                <i className="risk-prediction__legend-line risk-prediction__legend-line--high" />
+                High risk
               </span>
-
+              <span>
+                <i className="risk-prediction__legend-line risk-prediction__legend-line--medium" />
+                Medium
+              </span>
+              <span>
+                <i className="risk-prediction__legend-line risk-prediction__legend-line--low" />
+                Low
+              </span>
             </div>
-
           </div>
 
-
-          <div
-            className="
-              risk-prediction__map
-            "
-          >
-
+          <div className="risk-prediction__map">
             <RouteMap
               routes={routes}
-
-              selectedRouteId={
-                selectedRouteId
-              }
-
-              recommendedRouteId={
-                recommendedRouteId
-              }
-
-              originLabel={
-                routeData.origin
-              }
-
-              destinationLabel={
-                routeData.destination
-              }
-
-              originCoordinates={
-                routeData.originCoordinates
-              }
-
-              destinationCoordinates={
-                routeData.destinationCoordinates
-              }
+              selectedRouteId={selectedRouteId}
+              recommendedRouteId={recommendedRouteId}
+              originLabel={formatPlace(routeData.origin)}
+              destinationLabel={formatPlace(routeData.destination)}
+              originCoordinates={routeData.originCoordinates}
+              destinationCoordinates={routeData.destinationCoordinates}
             />
-
           </div>
-
         </section>
 
-
-        {/* =================================
-            ROUTE RESULTS
-        ================================= */}
-
-        <section
-          className="
-            risk-prediction__results
-          "
-        >
-
-          <div
-            className="
-              risk-prediction__section-heading
-            "
-          >
-
-            <div>
-
-              <h2>
-                Route Results
-              </h2>
-
-              <p>
-                Compare corridors and
-                their environmental
-                risk.
-              </p>
-
-            </div>
-
+        {/* Route comparison */}
+        <section aria-labelledby="routes-title">
+          <div className="risk-prediction__section-heading">
+            <h2 id="routes-title">Routes</h2>
+            <p>Select a route to show it on the map.</p>
           </div>
 
+          <div className="risk-prediction__route-grid">
+            {routes.map((route) => {
+              const isSelected = route.routeId === selectedRoute?.routeId;
+              const isRecommended = route.routeId === recommendedRouteId;
+              const level = normalizeRiskLevel(route?.risk?.level);
+              const incidents = Array.isArray(route.currentIncidents)
+                ? route.currentIncidents
+                : [];
 
-          <div
-            className="
-              risk-prediction__route-grid
-            "
-          >
+              return (
+                <button
+                  type="button"
+                  key={route.routeId}
+                  className={`risk-prediction__route-card${
+                    isSelected ? " is-selected" : ""
+                  }`}
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedRouteId(route.routeId)}
+                >
+                  <div className="risk-prediction__route-card-header">
+                    <div className="risk-prediction__route-name">
+                      <strong>{formatRouteName(route.routeId)}</strong>
+                      {isRecommended ? (
+                        <span className="risk-prediction__recommended">Recommended</span>
+                      ) : null}
+                    </div>
+                    <span className={levelClass(level)}>{LEVEL_LABEL[level] || level}</span>
+                  </div>
 
-            {routes.map(
-              (route) => {
+                  <dl className="risk-prediction__metrics">
+                    <div>
+                      <dt>Distance</dt>
+                      <dd>{formatDistance(route.distanceKm)}</dd>
+                    </div>
+                    <div>
+                      <dt>Driving time</dt>
+                      <dd>{formatDuration(route.estimatedTimeHours)}</dd>
+                    </div>
+                    <div>
+                      <dt>Average risk</dt>
+                      <dd>
+                        {formatScore(route.risk?.score)}
+                        <small> / 100</small>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Riskiest stretch</dt>
+                      <dd>
+                        {formatScore(route.risk?.maxScore)}
+                        <small> / 100</small>
+                      </dd>
+                    </div>
+                  </dl>
 
-                const isSelected =
-                  route.routeId ===
-                  selectedRouteId;
+                  <p className="risk-prediction__route-detail">
+                    {Number.isFinite(route.risk?.highRiskSegmentCount)
+                      ? `${route.risk.highRiskSegmentCount} high-risk segments`
+                      : "High-risk segments unknown"}
+                    <span aria-hidden="true"> · </span>
+                    {Number.isFinite(route.risk?.coveragePercent)
+                      ? `risk data for ${Math.round(route.risk.coveragePercent)}% of the route`
+                      : "no risk data"}
+                  </p>
 
-                const isRecommended =
-                  route.routeId ===
-                  recommendedRouteId;
-
-                const riskLevel =
-                  getRiskLevel(
-                    route
-                  );
-
-                const riskClass =
-                  getRiskClass(
-                    riskLevel
-                  );
-
-                const incidents =
-                  route.currentIncidents ||
-                  [];
-
-
-                return (
-
-                  <button
-                    type="button"
-
-                    key={
-                      route.routeId
-                    }
-
-                    className={`
-                      risk-prediction__route-card
-                      ${
-                        isSelected
-                          ? "risk-prediction__route-card--selected"
-                          : ""
-                      }
-                    `}
-
-                    onClick={() =>
-                      setSelectedRouteId(
-                        route.routeId
-                      )
-                    }
+                  <p
+                    className={`risk-prediction__route-incidents${
+                      incidents.length ? " has-incidents" : ""
+                    }`}
                   >
-
-                    {/* Card header */}
-                    <div
-                      className="
-                        risk-prediction__route-card-header
-                      "
-                    >
-
-                      <strong>
-
-                        {isRecommended
-                          ? "★ RECOMMENDED ROUTE"
-                          : route.routeId.toUpperCase()
-                        }
-
-                      </strong>
-
-
-                      <span
-                        className={`
-                          risk-prediction__risk-badge
-                          ${riskClass}
-                        `}
-                      >
-                        Risk:
-                        {" "}
-                        {riskLevel}
-                      </span>
-
-                    </div>
-
-
-                    {/* Route metrics */}
-                    <div
-                      className="
-                        risk-prediction__metrics
-                      "
-                    >
-
-                      <div>
-
-                        <span>
-                          Distance
-                        </span>
-
-                        <strong>
-                          {
-                            formatDistance(
-                              route.distanceKm
-                            )
-                          }
-                        </strong>
-
-                      </div>
-
-
-                      <div>
-
-                        <span>
-                          Duration
-                        </span>
-
-                        <strong>
-                          {
-                            formatDuration(
-                              route.estimatedTimeHours
-                            )
-                          }
-                        </strong>
-
-                      </div>
-
-
-                      <div>
-
-                        <span>
-                          Risk Score
-                        </span>
-
-                        <strong>
-                          {
-                            formatRiskScore(
-                              route.risk?.score
-                            )
-                          }
-                        </strong>
-
-                      </div>
-
-
-                      <div>
-
-                        <span>
-                          Risk Coverage
-                        </span>
-
-                        <strong>
-                          {Math.round(
-                            route.risk
-                              ?.coveragePercent ||
-                              0
-                          )}
-                          %
-                        </strong>
-
-                      </div>
-
-                    </div>
-
-
-                    {/* High risk segment count */}
-                    <div
-                      className="
-                        risk-prediction__segment-info
-                      "
-                    >
-
-                      <span>
-                        High-Risk Segments
-                      </span>
-
-                      <strong>
-                        {
-                          route.risk
-                            ?.highRiskSegmentCount ??
-                          "—"
-                        }
-                      </strong>
-
-                    </div>
-
-
-                    {/* Current incidents */}
-                    {incidents.length > 0 ? (
-
-                      <div
-                        className="
-                          risk-prediction__incident
-                        "
-                      >
-
-                        <div
-                          className="
-                            risk-prediction__incident-title
-                          "
-                        >
-                          ⚠ Current incident
-                          reported
-                        </div>
-
-
-                        <div
-                          className="
-                            risk-prediction__incident-details
-                          "
-                        >
-
-                          <span>
-
-                            {
-                              incidents[0]
-                                ?.type
-                            }
-
-                            {" • "}
-
-                            {
-                              incidents[0]
-                                ?.severity
-                            }
-
-                          </span>
-
-
-                          <span>
-
-                            +{
-                              incidents.length - 1
-                            }
-
-                            {" more"}
-
-                          </span>
-
-                        </div>
-
-                      </div>
-
-                    ) : (
-
-                      <div
-                        className="
-                          risk-prediction__no-incident
-                        "
-                      >
-                        ✓ No active field
-                        incidents reported
-                      </div>
-
-                    )}
-
-
-                    {/* Selection state */}
-                    <div
-                      className="
-                        risk-prediction__selection
-                      "
-                    >
-
-                      {isSelected
-                        ? "✓ SELECTED ON MAP"
-                        : "VIEW ON MAP"
-                      }
-
-                    </div>
-
-                  </button>
-
-                );
-
-              }
-            )}
-
+                    {incidents.length
+                      ? `${incidents.length} incident${incidents.length === 1 ? "" : "s"} reported nearby`
+                      : "No incidents reported nearby"}
+                  </p>
+                </button>
+              );
+            })}
           </div>
-
         </section>
 
-
-        {/* =================================
-            WHY THIS ROUTE
-        ================================= */}
-
-        <section
-          className="
-            risk-prediction__why
-          "
-        >
-
-          <div
-            className="
-              risk-prediction__section-heading
-            "
-          >
-
-            <div>
-
-              <h2>
-                Why This Route?
+        {/* Why recommended + how to read */}
+        <div className="risk-prediction__explain">
+          {recommendedRoute ? (
+            <section className="risk-prediction__panel" aria-labelledby="why-title">
+              <h2 id="why-title">
+                Why {formatRouteName(recommendedRoute.routeId)} is recommended
               </h2>
+              <ul className="risk-prediction__reasons">
+                {reasons.map((reason) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
+              {recommendedLevel === "HIGH" ? (
+                <p className="risk-prediction__caution">
+                  It still has high-risk stretches. Check local road and weather
+                  updates before you set off.
+                </p>
+              ) : null}
+            </section>
+          ) : null}
 
-              <p>
-                Route intelligence
-                from the planning
-                engine for
-                {" "}
-                {
-                  selectedRoute
-                    ?.routeId
-                }.
-              </p>
+          <section className="risk-prediction__panel" aria-labelledby="read-title">
+            <h2 id="read-title">How to read these numbers</h2>
+            <dl className="risk-prediction__key">
+              <div>
+                <dt>Average risk</dt>
+                <dd>
+                  The mean score of all road segments on the route, from 0 to 100.
+                  Together with distance, it decides the recommendation.
+                </dd>
+              </div>
+              <div>
+                <dt>Riskiest stretch</dt>
+                <dd>
+                  The highest single segment score. The route's risk level comes
+                  from this: 80 and above is high, 50 to 79 medium, below 50 low.
+                </dd>
+              </div>
+              <div>
+                <dt>What the score means</dt>
+                <dd>
+                  How unusual rainfall, slope and past landslides are for that day
+                  compared with the rest of the year. It is a planning aid, not a
+                  forecast that the road will be blocked.
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
 
-            </div>
-
-          </div>
-
-
-          <div
-            className="
-              risk-prediction__why-card
-            "
-          >
-
-            <p
-              className="
-                risk-prediction__reason-summary
-              "
-            >
-              {
-                recommendedReason
-              }
+        {/* Incidents on the selected route */}
+        {selectedIncidents.length > 0 ? (
+          <section className="risk-prediction__panel" aria-labelledby="incidents-title">
+            <h2 id="incidents-title">
+              Incidents near {formatRouteName(selectedRoute.routeId)}
+            </h2>
+            <p className="risk-prediction__panel-intro">
+              Reported by field officers.
             </p>
 
-
-            {analysisReasons.length > 0 ? (
-
-              <ul
-                className="
-                  risk-prediction__reason-list
-                "
-              >
-
-                {analysisReasons.map(
-                  (
-                    reason,
-                    index
-                  ) => (
-
-                    <li
-                      key={index}
-                    >
-                      ✓
-                      <span>
-                        {reason}
-                      </span>
-                    </li>
-
-                  )
-                )}
-
-              </ul>
-
-            ) : (
-
-              <ul
-                className="
-                  risk-prediction__reason-list
-                "
-              >
-
-                <li>
-                  ✓
-                  <span>
-                    Risk level:
-                    {" "}
-                    {
-                      selectedRiskLevel
-                    }
-                  </span>
+            <ul className="risk-prediction__incident-list">
+              {selectedIncidents.map((incident) => (
+                <li key={incident.incidentId} className="risk-prediction__incident">
+                  <div className="risk-prediction__incident-head">
+                    <strong>{String(incident.type || "Incident").replace(/_/g, " ").toLowerCase()}</strong>
+                    <span className={`risk-prediction__severity risk-prediction__severity--${String(incident.severity || "").toLowerCase()}`}>
+                      {String(incident.severity || "Unknown").toLowerCase()}
+                    </span>
+                  </div>
+                  {incident.description ? <p>{incident.description}</p> : null}
+                  <p className="risk-prediction__incident-distance">
+                    {incident.distanceFromRouteKm === 0
+                      ? "On the route"
+                      : `${incident.distanceFromRouteKm} km from the route`}
+                  </p>
                 </li>
-
-
-                <li>
-                  ✓
-                  <span>
-                    Risk coverage:
-                    {" "}
-                    {Math.round(
-                      selectedRoute
-                        ?.risk
-                        ?.coveragePercent ||
-                        0
-                    )}
-                    %
-                  </span>
-                </li>
-
-
-                <li>
-                  ✓
-                  <span>
-                    High-risk segments:
-                    {" "}
-                    {
-                      selectedRoute
-                        ?.risk
-                        ?.highRiskSegmentCount ||
-                      0
-                    }
-                  </span>
-                </li>
-
-              </ul>
-
-            )}
-
-          </div>
-
-        </section>
-
-
-        {/* =================================
-            CURRENT INCIDENTS
-        ================================= */}
-
-        {selectedIncidents.length > 0 ? (
-
-          <section
-            className="
-              risk-prediction__incidents
-            "
-          >
-
-            <div
-              className="
-                risk-prediction__section-heading
-              "
-            >
-
-              <div>
-
-                <h2>
-                  Current Field Incidents
-                </h2>
-
-                <p>
-                  Reports submitted
-                  by field officers
-                  near this route.
-                </p>
-
-              </div>
-
-            </div>
-
-
-            <div
-              className="
-                risk-prediction__incident-list
-              "
-            >
-
-              {selectedIncidents.map(
-                (incident) => (
-
-                  <article
-                    key={
-                      incident.incidentId
-                    }
-
-                    className="
-                      risk-prediction__incident-card
-                    "
-                  >
-
-                    <div>
-
-                      <span
-                        className="
-                          risk-prediction__incident-type
-                        "
-                      >
-                        ⚠
-                        {" "}
-                        {
-                          incident.type
-                        }
-                      </span>
-
-                      <h3>
-                        {
-                          incident.description ||
-                          "Field incident reported."
-                        }
-                      </h3>
-
-                    </div>
-
-
-                    <div
-                      className="
-                        risk-prediction__incident-meta
-                      "
-                    >
-
-                      <span>
-                        Severity:
-                        {" "}
-                        <strong>
-                          {
-                            incident.severity
-                          }
-                        </strong>
-                      </span>
-
-
-                      <span>
-                        Distance from
-                        route:
-                        {" "}
-                        {
-                          incident.distanceFromRouteKm
-                        }
-                        {" km"}
-                      </span>
-
-                    </div>
-
-                  </article>
-
-                )
-              )}
-
-            </div>
-
+              ))}
+            </ul>
           </section>
-
         ) : null}
-
-
-        {/* =================================
-            DISCLAIMER
-        ================================= */}
-
-        {routeData.analysis
-          ?.disclaimer ? (
-
-          <p
-            className="
-              risk-prediction__disclaimer
-            "
-          >
-            {
-              routeData.analysis
-                .disclaimer
-            }
-          </p>
-
-        ) : null}
-
       </main>
-
     </div>
   );
 }

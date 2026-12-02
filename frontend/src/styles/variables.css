@@ -34,7 +34,9 @@
   --color-forest-accent: #52b788;
   --color-forest-info: #4cc9f0;
   --color-forest-text: #e8f0ec;
+  --color-forest-text-soft: #b7c9c0;   /* body copy: softer than text, easier to read than muted */
   --color-forest-muted: #8aa399;
+  --color-forest-accent-soft: #74c69d; /* links, focus rings, active nav */
   --color-forest-border: rgba(45, 106, 79, 0.38);
   --color-forest-hover: rgba(45, 106, 79, 0.18);
 
@@ -43,7 +45,7 @@
   --color-risk-high: var(--color-danger);
 
   /* ---------- TYPOGRAPHY ---------- */
-  --font-family: "Inter", Arial, sans-serif;
+  --font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 
   --font-xs: 0.75rem;
   --font-sm: 0.875rem;
