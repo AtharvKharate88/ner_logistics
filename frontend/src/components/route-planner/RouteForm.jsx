@@ -9,13 +9,13 @@ function RouteForm({ values, errors, loading, onChange, onSubmit }) {
   return (
     <section className="route-form" aria-labelledby="route-form-title">
       <div className="route-form__header">
-        <h2 id="route-form-title">Plan Your Route</h2>
-        <p>Enter journey details to compare safer North-East corridors.</p>
+        <h2 id="route-form-title">Plan your trip</h2>
+        <p>Choose where you're going and when. Risk depends on the travel date.</p>
       </div>
 
       <form className="route-form__body" onSubmit={onSubmit} noValidate>
         <div className="route-form__field">
-          <label htmlFor="route-origin">From / Origin</label>
+          <label htmlFor="route-origin">From</label>
           <select
             id="route-origin"
             name="origin"
@@ -25,7 +25,7 @@ function RouteForm({ values, errors, loading, onChange, onSubmit }) {
             aria-invalid={Boolean(errors.origin)}
             aria-describedby={errors.origin ? "route-origin-error" : undefined}
           >
-            <option value="">Select origin</option>
+            <option value="">Choose a town</option>
             {SUPPORTED_CITIES.map((city) => (
               <option key={city} value={city}>
                 {city}
@@ -40,7 +40,7 @@ function RouteForm({ values, errors, loading, onChange, onSubmit }) {
         </div>
 
         <div className="route-form__field">
-          <label htmlFor="route-destination">To / Destination</label>
+          <label htmlFor="route-destination">To</label>
           <select
             id="route-destination"
             name="destination"
@@ -50,7 +50,7 @@ function RouteForm({ values, errors, loading, onChange, onSubmit }) {
             aria-invalid={Boolean(errors.destination)}
             aria-describedby={errors.destination ? "route-destination-error" : undefined}
           >
-            <option value="">Select destination</option>
+            <option value="">Choose a town</option>
             {SUPPORTED_CITIES.map((city) => (
               <option key={city} value={city}>
                 {city}
@@ -65,7 +65,7 @@ function RouteForm({ values, errors, loading, onChange, onSubmit }) {
         </div>
 
         <div className="route-form__field">
-          <label htmlFor="route-date">Departure Date</label>
+          <label htmlFor="route-date">Departure date</label>
           <input
             id="route-date"
             type="date"
@@ -74,18 +74,22 @@ function RouteForm({ values, errors, loading, onChange, onSubmit }) {
             onChange={onChange}
             disabled={loading}
             aria-invalid={Boolean(errors.departureDate)}
-            aria-describedby={errors.departureDate ? "route-date-error" : undefined}
+            aria-describedby={errors.departureDate ? "route-date-error" : "route-date-hint"}
           />
           {errors.departureDate ? (
             <p id="route-date-error" className="route-form__error">
               {errors.departureDate}
             </p>
-          ) : null}
+          ) : (
+            <p id="route-date-hint" className="route-form__hint">
+              Risk data covers 2025. Later dates use the same day from 2025.
+            </p>
+          )}
         </div>
 
         <div className="route-form__row">
           <div className="route-form__field">
-            <label htmlFor="route-cargo">Cargo Type</label>
+            <label htmlFor="route-cargo">Cargo</label>
             <select
               id="route-cargo"
               name="cargoType"
@@ -106,7 +110,7 @@ function RouteForm({ values, errors, loading, onChange, onSubmit }) {
           </div>
 
           <div className="route-form__field">
-            <label htmlFor="route-vehicle">Vehicle Type</label>
+            <label htmlFor="route-vehicle">Vehicle</label>
             <select
               id="route-vehicle"
               name="vehicleType"
@@ -128,7 +132,7 @@ function RouteForm({ values, errors, loading, onChange, onSubmit }) {
         </div>
 
         <div className="route-form__field">
-          <label htmlFor="route-weight">Cargo Weight</label>
+          <label htmlFor="route-weight">Cargo weight</label>
           <div className="route-form__weight">
             <input
               id="route-weight"
@@ -143,7 +147,7 @@ function RouteForm({ values, errors, loading, onChange, onSubmit }) {
               aria-describedby={errors.weight ? "route-weight-error" : "route-weight-unit"}
             />
             <span id="route-weight-unit" className="route-form__unit">
-              KG
+              kg
             </span>
           </div>
           {errors.weight ? (
@@ -151,6 +155,10 @@ function RouteForm({ values, errors, loading, onChange, onSubmit }) {
               {errors.weight}
             </p>
           ) : null}
+          <p className="route-form__hint">
+            Vehicle and cargo are saved with your trip. They don't change the
+            route or its risk yet.
+          </p>
         </div>
 
         <button
@@ -159,7 +167,7 @@ function RouteForm({ values, errors, loading, onChange, onSubmit }) {
           disabled={loading}
           aria-busy={loading}
         >
-          {loading ? "Planning Route..." : "Plan Route"}
+          {loading ? "Finding routes…" : "Find routes"}
         </button>
       </form>
     </section>

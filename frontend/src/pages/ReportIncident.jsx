@@ -83,7 +83,7 @@ function ReportIncident() {
     setSuccess(null);
 
     if (!form.latitude || !form.longitude) {
-      setError("Please provide the incident location.");
+      setError("Add the location first: use your location or type the coordinates.");
       return;
     }
 
@@ -138,42 +138,45 @@ function ReportIncident() {
     <section className="report-incident">
       <div className="report-incident__header">
         <div>
-          <p className="report-incident__eyebrow">
-            FIELD OPERATIONS
-          </p>
-
-          <h1>Report Incident</h1>
+          <h1>Report an incident</h1>
 
           <p>
-            Submit a road or environmental incident from the field.
+            Tell travellers about a problem on the road. Your report appears on
+            any planned route that passes nearby.
           </p>
         </div>
       </div>
 
       {success ? (
         <div className="report-incident__success">
-          <div className="report-incident__success-icon">
-            ✓
-          </div>
-
           <div>
-            <h2>Incident reported successfully</h2>
+            <h2>Report sent</h2>
+
+            {success.incident?.incidentId ? (
+              <p>
+                Reference <strong>{success.incident.incidentId}</strong>
+              </p>
+            ) : null}
 
             <p>
-              Incident ID:{" "}
-              <strong>{success.incident?.incidentId}</strong>
+              Anyone planning a route near this spot will now see it.
             </p>
 
-            <p>
-              An alert has been generated for the nearby area.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => navigate("/dashboard")}
-            >
-              Return to Dashboard
-            </button>
+            <div className="report-incident__success-actions">
+              <button
+                type="button"
+                onClick={() => navigate("/dashboard")}
+              >
+                Back to dashboard
+              </button>
+              <button
+                type="button"
+                className="report-incident__secondary"
+                onClick={() => setSuccess(null)}
+              >
+                Report another
+              </button>
+            </div>
           </div>
         </div>
       ) : (
@@ -182,11 +185,11 @@ function ReportIncident() {
           onSubmit={handleSubmit}
         >
           <div className="report-incident__section">
-            <h2>Incident Details</h2>
+            <h2>What happened</h2>
 
             <div className="report-incident__grid">
               <label>
-                <span>Incident Type</span>
+                <span>Type</span>
 
                 <select
                   name="type"
@@ -195,9 +198,9 @@ function ReportIncident() {
                 >
                   <option value="LANDSLIDE">Landslide</option>
                   <option value="FLOOD">Flood</option>
-                  <option value="ROAD_DAMAGE">Road Damage</option>
+                  <option value="ROAD_DAMAGE">Road damage</option>
                   <option value="BRIDGE_DAMAGE">
-                    Bridge Damage
+                    Bridge damage
                   </option>
                   <option value="ACCIDENT">Accident</option>
                   <option value="CONGESTION">Congestion</option>
@@ -222,13 +225,13 @@ function ReportIncident() {
             </div>
 
             <label>
-              <span>Description</span>
+              <span>Details (optional)</span>
 
               <textarea
                 name="description"
                 value={form.description}
                 onChange={handleChange}
-                placeholder="Describe what you observed..."
+                placeholder="For example: debris covering one lane near the bridge, traffic moving slowly"
                 rows="5"
               />
             </label>
@@ -237,11 +240,10 @@ function ReportIncident() {
           <div className="report-incident__section">
             <div className="report-incident__section-header">
               <div>
-                <h2>Incident Location</h2>
+                <h2>Where</h2>
 
                 <p>
-                  Use your current GPS location or enter coordinates
-                  manually.
+                  Use your phone's location, or type the coordinates.
                 </p>
               </div>
 
@@ -252,8 +254,8 @@ function ReportIncident() {
                 disabled={locationLoading}
               >
                 {locationLoading
-                  ? "Getting Location..."
-                  : "Use Current Location"}
+                  ? "Finding your location…"
+                  : "Use my location"}
               </button>
             </div>
 
@@ -289,10 +291,10 @@ function ReportIncident() {
           </div>
 
           <div className="report-incident__section">
-            <h2>Photo Evidence</h2>
+            <h2>Photo (optional)</h2>
 
             <label className="report-incident__file">
-              <span>Select Incident Photo</span>
+              <span>{photo ? "Change photo" : "Choose a photo"}</span>
 
               <input
                 type="file"
@@ -304,7 +306,7 @@ function ReportIncident() {
                 <small>{photo.name}</small>
               ) : (
                 <small>
-                  JPG, PNG or WEBP · Maximum 5 MB
+                  JPG, PNG or WEBP, up to 5 MB
                 </small>
               )}
             </label>
@@ -329,8 +331,8 @@ function ReportIncident() {
               disabled={loading}
             >
               {loading
-                ? "Submitting Report..."
-                : "Submit Incident Report"}
+                ? "Sending…"
+                : "Send report"}
             </button>
           </div>
         </form>

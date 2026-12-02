@@ -16,13 +16,10 @@
     var(--color-forest-border);
 
   border-radius:
-    var(--radius-xl);
+    var(--radius-lg);
 
   background:
     var(--color-forest-surface);
-
-  box-shadow:
-    var(--shadow-md);
 
   overflow: hidden;
 }

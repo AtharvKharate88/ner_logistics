@@ -154,13 +154,9 @@
 .sidebar__brand-text {
   font-family: var(--font-family);
 
-  font-size: var(--font-xs);
+  font-size: var(--font-base);
 
-  font-weight: 700;
-
-  letter-spacing: 0.1em;
-
-  text-transform: uppercase;
+  font-weight: 600;
 
   color: var(--forest-text);
 }
@@ -240,7 +236,7 @@
 
   font-weight: 600;
 
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
 
   text-transform: uppercase;
 

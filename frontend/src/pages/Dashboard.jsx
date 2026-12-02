@@ -1,11 +1,34 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { API_BASE_URL } from "../services/api";
 import { getCurrentUser, logout } from "../utils/auth";
 import "./Dashboard.css";
 
+/** "ROAD_DAMAGE" -> "Road damage" */
+function humanize(value, fallback = "Unknown") {
+  if (!value) return fallback;
+  const text = String(value).replace(/_/g, " ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function formatDate(date) {
+  if (!date) return "Unknown time";
+
+  return new Date(date).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatCoordinate(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toFixed(5) : "—";
+}
+
 function Dashboard() {
-  const navigate = useNavigate();
   const user = getCurrentUser();
 
   const [dashboardData, setDashboardData] = useState({
@@ -16,6 +39,7 @@ function Dashboard() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -35,10 +59,15 @@ function Dashboard() {
           }
         );
 
+        if (response.status === 401) {
+          setSessionExpired(true);
+          return;
+        }
+
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.message || "Failed to load dashboard");
+          throw new Error(data.message || "We couldn't load your reports.");
         }
 
         setDashboardData({
@@ -47,7 +76,7 @@ function Dashboard() {
           incidents: Array.isArray(data.incidents) ? data.incidents : [],
         });
       } catch (err) {
-        setError(err.message || "Failed to load dashboard data.");
+        setError(err.message || "We couldn't load your reports.");
       } finally {
         setLoading(false);
       }
@@ -56,225 +85,122 @@ function Dashboard() {
     fetchDashboardData();
   }, []);
 
-  const handleLogout = () => {
-    logout();
-    navigate("/field-officer/login");
-  };
-
-  const formatDate = (date) => {
-    if (!date) return "Unknown";
-
-    return new Date(date).toLocaleString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const firstName = (user?.name || "").split(" ")[0];
 
   return (
     <section className="field-dashboard">
-      {/* Header */}
-      <div className="field-dashboard__header">
+      <header className="field-dashboard__header">
         <div>
-          <p className="field-dashboard__eyebrow">FIELD OPERATIONS</p>
-
-          <h1 className="field-dashboard__title">
-            Field Officer Dashboard
-          </h1>
-
+          <h1>{firstName ? `Hello, ${firstName}` : "Dashboard"}</h1>
           <p className="field-dashboard__subtitle">
-            Report and monitor road incidents from the field.
+            {user?.officerId ? `Officer ID ${user.officerId}` : "Field officer"}
           </p>
         </div>
 
-        <button
-          type="button"
-          className="field-dashboard__logout"
-          onClick={handleLogout}
-        >
-          Logout
-        </button>
-      </div>
+        <Link to="/field-officer/report" className="field-dashboard__primary">
+          Report an incident
+        </Link>
+      </header>
 
-      {/* Officer information */}
-      <div className="field-dashboard__welcome">
-        <div>
-          <p className="field-dashboard__label">Logged in as</p>
-
-          <h2>{user?.name || "Field Officer"}</h2>
-
-          <p>
-            Officer ID:{" "}
-            <strong>{user?.officerId || "N/A"}</strong>
-          </p>
+      <dl className="field-dashboard__stats">
+        <div className="field-dashboard__stat">
+          <dt>Reports today</dt>
+          <dd>{loading ? "—" : dashboardData.reportsToday}</dd>
         </div>
-
-        <div className="field-dashboard__role">
-          FIELD OFFICER
+        <div className="field-dashboard__stat">
+          <dt>All your reports</dt>
+          <dd>{loading ? "—" : dashboardData.totalReports}</dd>
         </div>
-      </div>
+      </dl>
 
-      {/* Statistics */}
-      <div className="field-dashboard__stats">
-        <article className="field-dashboard__stat">
-          <span className="field-dashboard__stat-label">
-            Reports Today
-          </span>
-
-          <strong className="field-dashboard__stat-value">
-            {loading ? "—" : dashboardData.reportsToday}
-          </strong>
-        </article>
-
-        <article className="field-dashboard__stat">
-          <span className="field-dashboard__stat-label">
-            Total Reports
-          </span>
-
-          <strong className="field-dashboard__stat-value">
-            {loading ? "—" : dashboardData.totalReports}
-          </strong>
-        </article>
-
-        <article className="field-dashboard__stat">
-          <span className="field-dashboard__stat-label">
-            Reports Loaded
-          </span>
-
-          <strong className="field-dashboard__stat-value">
-            {loading ? "—" : dashboardData.incidents.length}
-          </strong>
-        </article>
-      </div>
-
-      {/* Error */}
-      {error && (
-        <div className="field-dashboard__error" role="alert">
-          {error}
-        </div>
-      )}
-
-      {/* Actions */}
-      <div className="field-dashboard__grid">
-        <article className="field-dashboard__card">
-          <div className="field-dashboard__card-icon">+</div>
-
-          <div>
-            <h3>Report an Incident</h3>
-
-            <p>
-              Submit a new road or environmental incident
-              with location, severity and photo evidence.
-            </p>
-
-            <button
-              type="button"
-              className="field-dashboard__primary"
-              onClick={() => navigate("/field-officer/report")}
-            >
-              Report Incident
-            </button>
-          </div>
-        </article>
-
-        <article className="field-dashboard__card">
-          <div className="field-dashboard__card-icon">!</div>
-
-          <div>
-            <h3>Field Reporting</h3>
-
-            <p>
-              Report landslides, floods, road damage and
-              other disruptions directly from the field.
-            </p>
-
-            <span className="field-dashboard__status">
-              Reporting system active
-            </span>
-          </div>
-        </article>
-      </div>
-
-      {/* Recent reports */}
-      <div className="field-dashboard__reports">
-        <div className="field-dashboard__reports-header">
-          <div>
-            <p className="field-dashboard__eyebrow">
-              FIELD ACTIVITY
-            </p>
-
-            <h2>Recent Reports</h2>
-          </div>
-
-          <button
-            type="button"
-            className="field-dashboard__secondary"
-            onClick={() => navigate("/field-officer/report")}
+      {sessionExpired ? (
+        <p className="field-dashboard__error" role="alert">
+          Your login has expired.{" "}
+          <Link
+            to="/field-officer/login"
+            onClick={logout}
+            className="field-dashboard__error-link"
           >
-            + New Report
-          </button>
-        </div>
+            Log in again
+          </Link>{" "}
+          to see your reports.
+        </p>
+      ) : error ? (
+        <p className="field-dashboard__error" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      <section className="field-dashboard__reports" aria-labelledby="reports-title">
+        <h2 id="reports-title">Your recent reports</h2>
 
         {loading ? (
-          <div className="field-dashboard__empty">
-            Loading reports...
-          </div>
+          <p className="field-dashboard__empty">Loading reports…</p>
+        ) : error || sessionExpired ? (
+          <p className="field-dashboard__empty">Reports can't be shown right now.</p>
         ) : dashboardData.incidents.length === 0 ? (
           <div className="field-dashboard__empty">
-            No incidents reported yet.
+            <p>You haven't reported anything yet.</p>
+            <p>
+              When you see a landslide, flood or damaged road, report it with a
+              photo and its location so it shows up for anyone planning a route
+              nearby.
+            </p>
           </div>
         ) : (
-          <div className="field-dashboard__report-list">
-            {dashboardData.incidents.map((incident) => (
-              <article
-                className="field-dashboard__report"
-                key={incident._id || incident.incidentId}
-              >
-                <div className="field-dashboard__report-main">
-                  <div className="field-dashboard__report-title">
-                    <h3>{incident.type}</h3>
+          <ul className="field-dashboard__report-list">
+            {dashboardData.incidents.map((incident) => {
+              const severity = String(incident.severity || "").toLowerCase();
+              const status = String(incident.status || "").toLowerCase();
 
-                    <span
-                      className={`field-dashboard__severity field-dashboard__severity--${incident.severity?.toLowerCase()}`}
-                    >
-                      {incident.severity}
-                    </span>
+              return (
+                <li
+                  className="field-dashboard__report"
+                  key={incident._id || incident.incidentId}
+                >
+                  <div className="field-dashboard__report-main">
+                    <div className="field-dashboard__report-title">
+                      <h3>{humanize(incident.type, "Incident")}</h3>
+                      <span
+                        className={`field-dashboard__severity field-dashboard__severity--${severity}`}
+                      >
+                        {humanize(incident.severity)} severity
+                      </span>
+                    </div>
+
+                    {incident.description ? (
+                      <p className="field-dashboard__report-description">
+                        {incident.description}
+                      </p>
+                    ) : null}
+
+                    <p className="field-dashboard__report-meta-line">
+                      {formatCoordinate(incident.latitude)}, {formatCoordinate(incident.longitude)}
+                      {incident.incidentId ? (
+                        <>
+                          <span aria-hidden="true"> · </span>
+                          {incident.incidentId}
+                        </>
+                      ) : null}
+                    </p>
                   </div>
 
-                  <p className="field-dashboard__report-id">
-                    {incident.incidentId}
-                  </p>
-
-                  {incident.description && (
-                    <p className="field-dashboard__report-description">
-                      {incident.description}
-                    </p>
-                  )}
-
-                  <p className="field-dashboard__report-location">
-                    📍 {incident.latitude?.toFixed?.(5) || incident.latitude},{" "}
-                    {incident.longitude?.toFixed?.(5) || incident.longitude}
-                  </p>
-                </div>
-
-                <div className="field-dashboard__report-meta">
-                  <span
-                    className={`field-dashboard__status-badge field-dashboard__status-badge--${incident.status?.toLowerCase()}`}
-                  >
-                    {incident.status}
-                  </span>
-
-                  <span className="field-dashboard__report-date">
-                    {formatDate(incident.createdAt)}
-                  </span>
-                </div>
-              </article>
-            ))}
-          </div>
+                  <div className="field-dashboard__report-meta">
+                    <span
+                      className={`field-dashboard__status field-dashboard__status--${status}`}
+                    >
+                      {humanize(incident.status)}
+                    </span>
+                    <span className="field-dashboard__report-date">
+                      {formatDate(incident.createdAt)}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
-      </div>
+      </section>
     </section>
   );
 }
