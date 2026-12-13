@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
+import Backdrop from "../components/Backdrop";
 import "./NotFound.css";
 
 function NotFound() {
   return (
     <section className="not-found">
+      <Backdrop shade="full" />
       <p className="not-found__code">Page not found</p>
       <h1>This page doesn't exist</h1>
       <p className="not-found__text">

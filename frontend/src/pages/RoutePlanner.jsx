@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import Loading from "../components/Loading";
 import RouteForm from "../components/route-planner/RouteForm";
 import RouteMap from "../components/route-planner/RouteMap";
+import RouteSummary from "../components/route-planner/RouteSummary";
 
 import { planRoute } from "../services/api";
 import {
@@ -105,6 +106,13 @@ function RoutePlanner() {
   const [routeData, setRouteData] =
     useState(null);
 
+  // Which route the map highlights; the recommended one until another is picked.
+  const [pickedRouteId, setPickedRouteId] =
+    useState(null);
+
+  const selectedRouteId =
+    pickedRouteId || routeData?.recommendedRouteId || null;
+
   const recommendedRoute =
     routeData?.routes?.find(
       (route) => route.routeId === routeData.recommendedRouteId
@@ -136,6 +144,7 @@ function RoutePlanner() {
 
     setLoading(true);
     setError("");
+    setPickedRouteId(null);
 
     try {
       const payload = {
@@ -190,53 +199,6 @@ function RoutePlanner() {
 
           </header>
 
-          <div className="route-planner__workspace">
-
-            <RouteForm
-              values={form}
-              errors={errors}
-              loading={loading}
-              onChange={handleChange}
-              onSubmit={handleSubmit}
-            />
-
-            <div className="route-planner__map-panel">
-
-              <RouteMap
-                routes={routeData?.routes || []}
-                selectedRouteId={
-                  routeData?.recommendedRouteId || null
-                }
-                recommendedRouteId={
-                  routeData?.recommendedRouteId || null
-                }
-                originLabel={
-                  routeData?.origin || form.origin
-                }
-                destinationLabel={
-                  routeData?.destination ||
-                  form.destination
-                }
-                originCoordinates={
-                  routeData?.originCoordinates || null
-                }
-                destinationCoordinates={
-                  routeData?.destinationCoordinates || null
-                }
-              />
-
-              {loading ? (
-                <Loading
-                  fullPage
-                  message="Finding routes…"
-                  detail="Searching the road network and looking up risk for every road segment. This usually takes 5 to 15 seconds."
-                />
-              ) : null}
-
-            </div>
-
-          </div>
-
           {error ? (
             <div
               className="route-planner__error"
@@ -281,51 +243,115 @@ function RoutePlanner() {
             </div>
           ) : null}
 
-          {routeData?.routes?.length ? (
-            <section
-              className="route-planner__analysis-cta"
-            >
+          <div className="route-planner__workspace">
 
-              <div
-                className="route-planner__analysis-content"
-              >
+            <RouteForm
+              values={form}
+              errors={errors}
+              loading={loading}
+              onChange={handleChange}
+              onSubmit={handleSubmit}
+            />
 
-                <h2>
-                  {routeData.routes.length === 1
-                    ? "1 route found"
-                    : `${routeData.routes.length} routes found`}
-                </h2>
+            <div className="route-planner__map-panel">
 
-                {recommendedRoute ? (
-                  <p>
-                    {formatRouteName(recommendedRoute.routeId)} is
-                    recommended: {formatDistance(recommendedRoute.distanceKm)},
-                    about {formatDuration(recommendedRoute.estimatedTimeHours)}.
-                    Compare all routes to see their risk along the way and
-                    any incidents reported nearby.
-                  </p>
-                ) : null}
-
-              </div>
-
-              <button
-                type="button"
-                className="route-planner__analysis-button"
-
-                //Also send routeData to risk-prediction page
-                onClick={() =>
-                  navigate("/risk-prediction", {
-                    state: {
-                      routeData,
-                    },
-                  })
+              <RouteMap
+                routes={routeData?.routes || []}
+                selectedRouteId={selectedRouteId}
+                recommendedRouteId={
+                  routeData?.recommendedRouteId || null
                 }
-              >
-                Compare route risk
-              </button>
+                originLabel={
+                  routeData?.origin || form.origin
+                }
+                destinationLabel={
+                  routeData?.destination ||
+                  form.destination
+                }
+                originCoordinates={
+                  routeData?.originCoordinates || null
+                }
+                destinationCoordinates={
+                  routeData?.destinationCoordinates || null
+                }
+              />
 
-            </section>
-          ) : null}
+              {loading ? (
+                <Loading
+                  fullPage
+                  message="Finding routes…"
+                  detail="Searching the road network and looking up risk for every road segment. This usually takes 5 to 15 seconds."
+                />
+              ) : null}
+
+            </div>
+
+            <aside className="route-planner__results" aria-label="Results">
+              {routeData?.routes?.length ? (
+                <>
+                  <section
+                    className="route-planner__analysis-cta"
+                  >
+
+                    <div
+                      className="route-planner__analysis-content"
+                    >
+
+                      <h2>
+                        {routeData.routes.length === 1
+                          ? "1 route found"
+                          : `${routeData.routes.length} routes found`}
+                      </h2>
+
+                      {recommendedRoute ? (
+                        <p>
+                          {formatRouteName(recommendedRoute.routeId)} is
+                          recommended: {formatDistance(recommendedRoute.distanceKm)},
+                          about {formatDuration(recommendedRoute.estimatedTimeHours)}.
+                          Compare all routes to see their risk along the way and
+                          any incidents reported nearby.
+                        </p>
+                      ) : null}
+
+                    </div>
+
+                    <button
+                      type="button"
+                      className="route-planner__analysis-button"
+
+                      //Also send routeData to risk-prediction page
+                      onClick={() =>
+                        navigate("/risk-prediction", {
+                          state: {
+                            routeData,
+                          },
+                        })
+                      }
+                    >
+                      Compare route risk
+                    </button>
+
+                  </section>
+
+                  <RouteSummary
+                    routes={routeData.routes}
+                    recommendedRouteId={routeData.recommendedRouteId}
+                    selectedRouteId={selectedRouteId}
+                    onSelect={setPickedRouteId}
+                  />
+                </>
+              ) : (
+                <div className="route-planner__placeholder">
+                  <h2>Your routes</h2>
+                  <p>
+                    Up to three routes appear here with their distance, driving
+                    time and risk.
+                  </p>
+                </div>
+              )}
+            </aside>
+
+          </div>
 
         </main>
 

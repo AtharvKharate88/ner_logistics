@@ -225,6 +225,7 @@ function Sidebar({ isOpen = false, onClose }) {
       <aside
         className={`sidebar${isOpen ? " is-open" : ""}`}
         aria-label="Application"
+        data-lenis-prevent
       >
         <div className="sidebar__header">
           <div className="sidebar__brand">
@@ -264,7 +265,7 @@ function Sidebar({ isOpen = false, onClose }) {
               </svg>
             </span>
 
-            <p className="sidebar__brand-text">NER Logistics</p>
+            <p className="sidebar__brand-text">NER Logistics AI</p>
           </div>
 
           <button

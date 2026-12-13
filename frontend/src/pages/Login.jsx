@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import { apiRequest } from "../services/api";
 import { homeFor } from "../utils/auth";
 import PasswordField from "../components/PasswordField";
+import Backdrop from "../components/Backdrop";
 import "./Auth.css";
 
 function Login() {
@@ -38,6 +39,7 @@ function Login() {
 
   return (
     <div className="auth">
+      <Backdrop />
       <div className="auth__container">
         <section className="auth__info">
           <h1>Log in</h1>

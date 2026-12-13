@@ -13,6 +13,7 @@ import RoutePlanner from "./pages/RoutePlanner";
 import RiskPrediction from "./pages/RiskPrediction";
 import NotFound from "./pages/NotFound";
 import RequireRole from "./components/RequireRole";
+import SmoothScroll from "./motion/SmoothScroll";
 import { Navigate } from "react-router-dom";
 function AppLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -27,6 +28,7 @@ function AppLayout() {
 
   return (
     <div className="app-shell">
+      <SmoothScroll />
       <Navbar onMenuClick={toggleSidebar} />
 
       <div className="app-shell__body">
