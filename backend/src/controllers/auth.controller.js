@@ -13,22 +13,27 @@ const login = async (req, res, next) => {
 
     const result = await authService.login(username, password);
 
-    return res.json({
-      success: true,
-      ...result
-    });
+    return res.json({ success: true, ...result });
   } catch (error) {
-    if (error.message === 'Invalid username or password.') {
-      return res.status(401).json({
-        success: false,
-        message: error.message
-      });
-    }
-
     return next(error);
   }
 };
 
+const register = async (req, res, next) => {
+  try {
+    const result = await authService.register(req.body || {});
+
+    return res.status(201).json({ success: true, ...result });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const me = (req, res) =>
+  res.json({ success: true, user: authService.toPublicUser(req.user) });
+
 module.exports = {
-  login
+  login,
+  register,
+  me
 };

@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 
 const routeRequestSchema = new mongoose.Schema({
+  // Absent for searches made without logging in.
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   origin: String,
   destination: String,
   departureDate: String,
@@ -15,6 +17,7 @@ const routeRequestSchema = new mongoose.Schema({
 });
 
 routeRequestSchema.index({ createdAt: -1 });
+routeRequestSchema.index({ userId: 1, createdAt: -1 });
 
 module.exports =
   mongoose.models.RouteRequest ||

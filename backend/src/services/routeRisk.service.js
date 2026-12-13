@@ -197,7 +197,7 @@ const assertMongoReady = () => {
   }
 };
 
-const planRouteWithRisk = async (validated) => {
+const planRouteWithRisk = async (validated, userId) => {
   const origin = resolvePlace(validated.origin, 'origin');
   const destination = resolvePlace(validated.destination, 'destination');
 
@@ -235,11 +235,11 @@ const planRouteWithRisk = async (validated) => {
   }
 
   const routes = engineResponse.routes.map(mapRoute);
-  // Check current Field Officer incidents near each route.
+  // Only incidents an admin has approved are shown to travellers.
   assertMongoReady();
 
   const currentIncidents = await Incident.find({
-    status: 'REPORTED'
+    status: 'CONFIRMED'
   }).lean();
 
   // Check each route against the current incidents.
@@ -281,6 +281,7 @@ const planRouteWithRisk = async (validated) => {
   try {
     assertMongoReady();
     await RouteRequest.create({
+      userId,
       origin: origin.label,
       destination: destination.label,
       departureDate: validated.departureDate,
@@ -303,10 +304,11 @@ const planRouteWithRisk = async (validated) => {
   return response;
 };
 
-const getHistory = async () => {
+// Everyone sees their own searches; admins see all of them.
+const getHistory = async (user) => {
   assertMongoReady();
 
-  const records = await RouteRequest.find()
+  const records = await RouteRequest.find(user.role === 'ADMIN' ? {} : { userId: user._id })
     .select(
       'origin destination departureDate cargoType weight vehicleType recommendedRouteId createdAt'
     )

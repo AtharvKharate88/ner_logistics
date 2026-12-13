@@ -1,6 +1,5 @@
 const crypto = require('crypto');
 const Incident = require('../models/Incident');
-const Alert = require('../models/Alert');
 
 const createIncident = async ({
   reportedBy,
@@ -26,20 +25,9 @@ const createIncident = async ({
     photoUrl
   });
 
-  const alert = await Alert.create({
-    incidentId: incident._id,
-    title: `${severity} ${type} reported`,
-    message: `${type} reported by a field officer near the reported location.`,
-    latitude,
-    longitude,
-    radiusKm: 5,
-    severity,
-    status: 'ACTIVE'
-  });
-
+  // Alerts are raised when an admin approves the incident, not here.
   return {
-    incident,
-    alert
+    incident
   };
 };
 const getOfficerIncidents = async (userId) => {
@@ -51,6 +39,7 @@ const getOfficerIncidents = async (userId) => {
     Incident.find({ reportedBy: userId })
       .sort({ createdAt: -1 })
       .limit(20)
+      .select('-reviewedBy')
       .lean(),
     Incident.countDocuments({ reportedBy: userId }),
     Incident.countDocuments({ reportedBy: userId, createdAt: { $gte: today } })
