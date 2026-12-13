@@ -8,6 +8,7 @@ const path = require('path');
 const routeRoutes = require('./routes/route.routes');
 const riskRoutes = require('./routes/risk.routes');
 const authRoutes = require('./routes/auth.routes');
+const adminRoutes = require('./routes/admin.routes');
 const { authenticate } = require('./middleware/auth.middleware');
 const { errorHandler, notFoundHandler } = require('./middleware/error.middleware');
 
@@ -48,6 +49,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api', authRoutes);
 app.use('/api', routeRoutes);
 app.use('/api', riskRoutes);
+app.use('/api', adminRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 

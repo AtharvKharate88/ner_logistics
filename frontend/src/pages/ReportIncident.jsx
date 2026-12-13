@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { API_BASE_URL } from "../services/api";
-import { logout } from "../utils/auth";
+import { apiRequest } from "../services/api";
 import "./ReportIncident.css";
 
 const INITIAL_FORM = {
@@ -91,13 +90,6 @@ function ReportIncident() {
     setLoading(true);
 
     try {
-      const token = localStorage.getItem("ner_token");
-
-      if (!token) {
-        navigate("/field-officer/login");
-        return;
-      }
-
       const formData = new FormData();
 
       formData.append("latitude", form.latitude);
@@ -110,26 +102,10 @@ function ReportIncident() {
         formData.append("photo", photo);
       }
 
-      const response = await fetch(`${API_BASE_URL}/api/incidents`, {
+      const data = await apiRequest("/api/incidents", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
         body: formData,
       });
-
-      // Expired or revoked login: clear it and ask the officer to log in again.
-      if (response.status === 401) {
-        logout();
-        navigate("/field-officer/login");
-        return;
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to report incident.");
-      }
 
       setSuccess(data);
 
@@ -149,8 +125,8 @@ function ReportIncident() {
           <h1>Report an incident</h1>
 
           <p>
-            Tell travellers about a problem on the road. Your report appears on
-            any planned route that passes nearby.
+            Tell travellers about a problem on the road. Once an administrator
+            approves your report, it appears on planned routes that pass nearby.
           </p>
         </div>
       </div>
@@ -167,7 +143,8 @@ function ReportIncident() {
             ) : null}
 
             <p>
-              Anyone planning a route near this spot will now see it.
+              It is waiting for an administrator to approve it. Your dashboard shows
+              the decision.
             </p>
 
             <div className="report-incident__success-actions">

@@ -28,6 +28,10 @@ const toClientError = (err) => {
     return new AppError(`Invalid value for: ${Object.keys(err.errors).join(', ')}.`, 400);
   }
 
+  if (err.code === 11000) {
+    return new AppError(`That ${Object.keys(err.keyPattern || {})[0] || 'value'} is already in use.`, 409);
+  }
+
   if (err.name === 'CastError') {
     return new AppError(`Invalid value for: ${err.path}.`, 400);
   }

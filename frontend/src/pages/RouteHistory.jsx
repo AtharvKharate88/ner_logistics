@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 import { getRouteHistory } from "../services/routeApi";
 import {
     formatCargo,
@@ -109,6 +110,33 @@ function RouteHistoryCard({ route }) {
 }
 
 export default function RouteHistory() {
+    const { user } = useAuth();
+
+    if (!user) {
+        return (
+            <main className="route-history">
+                <div className="route-history__container">
+                    <section className="route-history__state">
+                        <h2>Log in to see your history</h2>
+                        <p>Trips you plan while logged in are saved to your account.</p>
+                        <Link
+                            to="/login"
+                            state={{ from: "/route-history" }}
+                            className="route-history__retry"
+                        >
+                            Log in
+                        </Link>
+                    </section>
+                </div>
+            </main>
+        );
+    }
+
+    // Keyed by account, so one person's list is never shown to the next.
+    return <HistoryList key={user.id} isAdmin={user.role === "ADMIN"} />;
+}
+
+function HistoryList({ isAdmin }) {
     const [routes, setRoutes] = useState([]);
     const [status, setStatus] = useState("loading");
     const [errorMessage, setErrorMessage] = useState("");
@@ -166,7 +194,9 @@ export default function RouteHistory() {
                     <div>
                         <h1>History</h1>
                         <p className="route-history__subtitle">
-                            Trips searched in the route planner, newest first.
+                            {isAdmin
+                                ? "All trips searched in the route planner, newest first."
+                                : "Trips you searched while logged in, newest first."}
                         </p>
                     </div>
 
@@ -205,7 +235,7 @@ export default function RouteHistory() {
                         <h2>No trips yet</h2>
 
                         <p>
-                            Every trip you search in the route planner is saved here.
+                            Trips you search while logged in are saved here.
                         </p>
 
                         <Link to="/route-planner" className="route-history__retry">

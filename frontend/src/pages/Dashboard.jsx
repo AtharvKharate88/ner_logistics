@@ -1,35 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { API_BASE_URL } from "../services/api";
-import { getCurrentUser, logout } from "../utils/auth";
+import { useAuth } from "../auth/AuthContext";
+import { apiRequest } from "../services/api";
+import {
+  formatCoordinate,
+  formatDateTime,
+  humanize,
+  statusLabel,
+} from "../utils/incidentFormat";
 import "./Dashboard.css";
 
-/** "ROAD_DAMAGE" -> "Road damage" */
-function humanize(value, fallback = "Unknown") {
-  if (!value) return fallback;
-  const text = String(value).replace(/_/g, " ").toLowerCase();
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-function formatDate(date) {
-  if (!date) return "Unknown time";
-
-  return new Date(date).toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function formatCoordinate(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number.toFixed(5) : "—";
-}
-
 function Dashboard() {
-  const user = getCurrentUser();
+  const { user } = useAuth();
 
   const [dashboardData, setDashboardData] = useState({
     reportsToday: 0,
@@ -39,50 +21,29 @@ function Dashboard() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [sessionExpired, setSessionExpired] = useState(false);
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        setLoading(true);
-        setError("");
+    let active = true;
 
-        const token = localStorage.getItem("ner_token");
-
-        const response = await fetch(
-          `${API_BASE_URL}/api/field-officer/incidents`,
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        if (response.status === 401) {
-          setSessionExpired(true);
-          return;
-        }
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.message || "We couldn't load your reports.");
-        }
-
+    apiRequest("/api/field-officer/incidents")
+      .then((data) => {
+        if (!active) return;
         setDashboardData({
           reportsToday: data.reportsToday || 0,
           totalReports: data.totalReports || 0,
           incidents: Array.isArray(data.incidents) ? data.incidents : [],
         });
-      } catch (err) {
-        setError(err.message || "We couldn't load your reports.");
-      } finally {
-        setLoading(false);
-      }
-    };
+      })
+      .catch((err) => {
+        if (active) setError(err.message || "We couldn't load your reports.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-    fetchDashboardData();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const firstName = (user?.name || "").split(" ")[0];
@@ -113,19 +74,7 @@ function Dashboard() {
         </div>
       </dl>
 
-      {sessionExpired ? (
-        <p className="field-dashboard__error" role="alert">
-          Your login has expired.{" "}
-          <Link
-            to="/field-officer/login"
-            onClick={logout}
-            className="field-dashboard__error-link"
-          >
-            Log in again
-          </Link>{" "}
-          to see your reports.
-        </p>
-      ) : error ? (
+      {error ? (
         <p className="field-dashboard__error" role="alert">
           {error}
         </p>
@@ -136,7 +85,7 @@ function Dashboard() {
 
         {loading ? (
           <p className="field-dashboard__empty">Loading reports…</p>
-        ) : error || sessionExpired ? (
+        ) : error ? (
           <p className="field-dashboard__empty">Reports can't be shown right now.</p>
         ) : dashboardData.incidents.length === 0 ? (
           <div className="field-dashboard__empty">
@@ -174,6 +123,12 @@ function Dashboard() {
                       </p>
                     ) : null}
 
+                    {incident.status === "REJECTED" && incident.rejectionReason ? (
+                      <p className="field-dashboard__reason">
+                        Reason for rejection: {incident.rejectionReason}
+                      </p>
+                    ) : null}
+
                     <p className="field-dashboard__report-meta-line">
                       {formatCoordinate(incident.latitude)}, {formatCoordinate(incident.longitude)}
                       {incident.incidentId ? (
@@ -189,10 +144,10 @@ function Dashboard() {
                     <span
                       className={`field-dashboard__status field-dashboard__status--${status}`}
                     >
-                      {humanize(incident.status)}
+                      {statusLabel(incident.status)}
                     </span>
                     <span className="field-dashboard__report-date">
-                      {formatDate(incident.createdAt)}
+                      {formatDateTime(incident.createdAt)}
                     </span>
                   </div>
                 </li>

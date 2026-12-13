@@ -49,6 +49,19 @@ const incidentSchema = new mongoose.Schema(
       type: String,
       enum: ['REPORTED', 'CONFIRMED', 'REJECTED', 'RESOLVED'],
       default: 'REPORTED'
+    },
+
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    },
+
+    reviewedAt: {
+      type: Date
+    },
+
+    rejectionReason: {
+      type: String
     }
   },
   {

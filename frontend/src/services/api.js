@@ -3,6 +3,10 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:500
   ""
 );
 
+import { getToken } from "../utils/auth";
+
+export const SESSION_EXPIRED = "ner:session-expired";
+
 async function parseResponse(response) {
   const contentType = response.headers.get("content-type") || "";
   const isJson = contentType.includes("application/json");
@@ -22,6 +26,34 @@ async function parseResponse(response) {
   return payload;
 }
 
+/** Call the Express API, sending the login token when there is one. */
+export async function apiRequest(path, { method = "GET", body } = {}) {
+  const token = getToken();
+  const isForm = body instanceof FormData;
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers: {
+        Accept: "application/json",
+        ...(body && !isForm ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body && !isForm ? JSON.stringify(body) : body,
+    });
+  } catch {
+    throw new Error("Can't reach the server. Check your connection and try again.");
+  }
+
+  // A 401 for a request that carried a token means that login is no longer valid.
+  if (response.status === 401 && token) {
+    window.dispatchEvent(new Event(SESSION_EXPIRED));
+  }
+
+  return parseResponse(response);
+}
+
 /**
  * Plan routes via the Express API (which proxies to the Python route engine).
  * @param {{
@@ -34,16 +66,7 @@ async function parseResponse(response) {
  * }} data
  */
 export async function planRoute(data) {
-  const response = await fetch(`${API_BASE_URL}/api/routes/plan`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify(data),
-  });
-
-  const payload = await parseResponse(response);
+  const payload = await apiRequest("/api/routes/plan", { method: "POST", body: data });
 
   if (!payload || typeof payload !== "object" || !Array.isArray(payload.routes)) {
     throw new Error("The route service returned an unexpected response.");

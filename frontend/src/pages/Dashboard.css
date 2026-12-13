@@ -197,6 +197,18 @@
   color: #f2a0a6;
 }
 
+.field-dashboard__reason {
+  margin-top: var(--space-2);
+  color: #f2a0a6;
+  font-size: var(--font-sm);
+  overflow-wrap: anywhere;
+}
+
+.field-dashboard__status--reported {
+  background: rgba(244, 162, 97, 0.16);
+  color: #f6bf8e;
+}
+
 .field-dashboard__status--confirmed {
   background: rgba(76, 201, 240, 0.14);
   color: #9adcf3;

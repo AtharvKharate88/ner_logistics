@@ -1,0 +1,171 @@
+/* Layout, pills and message styles come from Dashboard.css. */
+
+.admin__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-forest-border);
+}
+
+.admin__tabs button {
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-forest-text-soft);
+  font-weight: 600;
+}
+
+.admin__tabs button[aria-pressed="true"] {
+  background: var(--color-forest-primary);
+  color: #fff;
+}
+
+.admin__count {
+  color: var(--color-forest-muted);
+  font-size: var(--font-sm);
+}
+
+.admin__list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.admin__card,
+.admin__user,
+.admin__form {
+  border: 1px solid var(--color-forest-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-forest-surface);
+  padding: var(--space-4);
+}
+
+.admin__card {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.admin__photo {
+  align-self: start;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-forest-bg-deep);
+}
+
+.admin__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin__photo--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-forest-muted);
+  font-size: var(--font-sm);
+}
+
+.admin__body {
+  min-width: 0;
+}
+
+.admin__map-link {
+  color: var(--color-forest-accent-soft);
+  text-decoration: underline;
+}
+
+.admin__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.admin__button {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.95rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-forest-primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+.admin__button--quiet {
+  border-color: var(--color-forest-border);
+  background: transparent;
+  color: var(--color-forest-text);
+}
+
+.admin__button:disabled {
+  opacity: 0.55;
+}
+
+.admin__reject {
+  margin-top: var(--space-3);
+}
+
+.admin__reject label,
+.admin__fields label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--color-forest-text-soft);
+  font-size: var(--font-sm);
+}
+
+.admin__reject textarea,
+.admin__fields input,
+.admin__fields select,
+.admin__filter select {
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--color-forest-border);
+  border-radius: var(--radius-md);
+  background: var(--color-forest-bg-deep);
+  color: var(--color-forest-text);
+}
+
+.admin__filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 18rem;
+}
+
+.admin__form h2 {
+  margin-bottom: var(--space-4);
+  font-size: var(--font-lg);
+}
+
+.admin__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.admin__user {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.admin__you {
+  color: var(--color-forest-muted);
+  font-size: var(--font-sm);
+}
+
+.admin__success {
+  color: var(--color-forest-accent-soft);
+}
+
+@media (max-width: 40rem) {
+  .admin__card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

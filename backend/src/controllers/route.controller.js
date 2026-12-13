@@ -5,7 +5,8 @@ const Route = require('../models/Route');
 const planRoute = async (req, res, next) => {
   try {
     const response = await routeRiskService.planRouteWithRisk(
-      req.validatedPlan
+      req.validatedPlan,
+      req.user?._id
     );
 
     return res.json(response);
@@ -16,7 +17,7 @@ const planRoute = async (req, res, next) => {
 
 const getHistory = async (req, res, next) => {
   try {
-    const response = await routeRiskService.getHistory();
+    const response = await routeRiskService.getHistory(req.user);
 
     return res.json(response);
   } catch (error) {
@@ -50,7 +51,7 @@ const createIncident = async (req, res, next) => {
         ? `${req.protocol}://${req.get('host')}/uploads/incidents/${req.file.filename}`
         : null;
 
-    const { incident, alert } =
+    const { incident } =
       await incidentService.createIncident({
         reportedBy: req.user?._id,
         ...req.validatedIncident,
@@ -70,15 +71,6 @@ const createIncident = async (req, res, next) => {
         photoUrl: incident.photoUrl,
         status: incident.status,
         createdAt: incident.createdAt
-      },
-      alert: {
-        id: alert._id,
-        title: alert.title,
-        message: alert.message,
-        radiusKm: alert.radiusKm,
-        severity: alert.severity,
-        status: alert.status,
-        createdAt: alert.createdAt
       }
     });
   } catch (error) {
