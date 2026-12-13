@@ -1,6 +1,6 @@
 const express = require('express');
 const { planRoute, getRouteById, getHistory, createIncident,getOfficerIncidents } = require('../controllers/route.controller');
-const { validatePlanRoute } = require('../middleware/validation.middleware');
+const { validatePlanRoute, validateIncident } = require('../middleware/validation.middleware');
 const { uploadIncidentPhoto } = require('../middleware/upload.middleware');
 const router = express.Router();
 const { authenticate } = require('../middleware/auth.middleware');
@@ -13,6 +13,7 @@ router.post(
   authenticate,
   requireRole('FIELD_OFFICER'),
   uploadIncidentPhoto.single('photo'),
+  validateIncident,
   createIncident
 );
 router.get(

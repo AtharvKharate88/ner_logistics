@@ -10,8 +10,7 @@ import Dashboard from "./pages/Dashboard";
 import RoutePlanner from "./pages/RoutePlanner";
 import RiskPrediction from "./pages/RiskPrediction";
 import NotFound from "./pages/NotFound";
-import { Navigate } from "react-router-dom";
-import { isFieldOfficer } from "./utils/auth";
+import RequireFieldOfficer from "./components/RequireFieldOfficer";
 function AppLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -39,12 +38,18 @@ function AppLayout() {
             <Route path="/field-officer/login" element={<FieldOfficerLogin />} />
             <Route
               path="/field-officer/report"
-              element={<ReportIncident />}
+              element={
+                <RequireFieldOfficer>
+                  <ReportIncident />
+                </RequireFieldOfficer>
+              }
             />
             <Route
               path="/dashboard"
               element={
-                isFieldOfficer() ? <Dashboard /> : <Navigate to="/field-officer/login" replace />
+                <RequireFieldOfficer>
+                  <Dashboard />
+                </RequireFieldOfficer>
               }
             />
             <Route path="/route-planner" element={<RoutePlanner />} />

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../services/api";
+import { logout } from "../utils/auth";
 import "./ReportIncident.css";
 
 const INITIAL_FORM = {
@@ -116,6 +117,13 @@ function ReportIncident() {
         },
         body: formData,
       });
+
+      // Expired or revoked login: clear it and ask the officer to log in again.
+      if (response.status === 401) {
+        logout();
+        navigate("/field-officer/login");
+        return;
+      }
 
       const data = await response.json();
 

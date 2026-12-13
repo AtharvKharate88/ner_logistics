@@ -114,7 +114,73 @@ const validateSegmentRiskQuery = (req, res, next) => {
   return next();
 };
 
+const INCIDENT_TYPES = [
+  'LANDSLIDE',
+  'FLOOD',
+  'ROAD_DAMAGE',
+  'BRIDGE_DAMAGE',
+  'ACCIDENT',
+  'CONGESTION',
+  'OTHER'
+];
+const INCIDENT_SEVERITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+
+// North-East India, with a small margin around the road graph.
+const BOUNDS = { minLat: 21, maxLat: 30, minLon: 87, maxLon: 98 };
+
+const toNumber = (value) =>
+  (typeof value === 'number' || (typeof value === 'string' && value.trim() !== ''))
+    ? Number(value)
+    : NaN;
+
+// Must run after multer, which is what fills req.body for multipart requests.
+const validateIncident = (req, res, next) => {
+  const { latitude, longitude, type, severity, description } = req.body || {};
+
+  if (latitude === undefined || longitude === undefined || !type) {
+    return next(new AppError('Latitude, longitude, and type are required.', 400));
+  }
+
+  const lat = toNumber(latitude);
+  const lon = toNumber(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return next(new AppError('Latitude and longitude must be numbers.', 400));
+  }
+  if (lat < BOUNDS.minLat || lat > BOUNDS.maxLat || lon < BOUNDS.minLon || lon > BOUNDS.maxLon) {
+    return next(
+      new AppError(
+        `Location must be in North-East India (latitude ${BOUNDS.minLat} to ${BOUNDS.maxLat}, longitude ${BOUNDS.minLon} to ${BOUNDS.maxLon}).`,
+        400
+      )
+    );
+  }
+
+  if (!INCIDENT_TYPES.includes(type)) {
+    return next(new AppError(`Unsupported type. Allowed: ${INCIDENT_TYPES.join(', ')}.`, 400));
+  }
+
+  const level = severity || 'MEDIUM';
+  if (!INCIDENT_SEVERITIES.includes(level)) {
+    return next(new AppError(`Unsupported severity. Allowed: ${INCIDENT_SEVERITIES.join(', ')}.`, 400));
+  }
+
+  if (description !== undefined && typeof description !== 'string') {
+    return next(new AppError('Description must be text.', 400));
+  }
+
+  req.validatedIncident = {
+    latitude: lat,
+    longitude: lon,
+    type,
+    severity: level,
+    description: description || ''
+  };
+
+  return next();
+};
+
 module.exports = {
+  validateIncident,
   CARGO_TYPES,
   VEHICLE_TYPES,
   validatePlanRoute,
