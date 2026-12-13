@@ -21,6 +21,12 @@ GRAPH_PATH = Path(os.getenv("ROUTE_GRAPH_PATH", str(DEFAULT_GRAPH_PATH)))
 NODE_INDEX_PATH = Path(os.getenv("ROUTE_NODE_INDEX_PATH", str(DEFAULT_NODE_INDEX_PATH)))
 
 
+def _node_coordinates(node_id: str) -> list[float]:
+    """Node ids are built as node_{lon}_{lat} (see graph_builder._node_id)."""
+    _, lon, lat = node_id.split("_")
+    return [float(lon), float(lat)]
+
+
 @dataclass(slots=True)
 class RouteEngine:
     artifacts: GraphArtifacts
@@ -165,7 +171,12 @@ class RouteEngine:
         coordinates: list[list[float]] = []
         for start, end in zip(node_sequence[:-1], node_sequence[1:]):
             edge = self._edge_data(start, end)
-            edge_coords = self._geometry_coordinates(edge["geometry"])
+            if "geometry" in edge:
+                edge_coords = self._geometry_coordinates(edge["geometry"])
+            else:
+                # Slim graphs store no geometry: each edge is the straight
+                # piece between its two nodes, in the direction travelled.
+                edge_coords = [_node_coordinates(start), _node_coordinates(end)]
             if coordinates and edge_coords and coordinates[-1] == edge_coords[0]:
                 coordinates.extend(edge_coords[1:])
             else:

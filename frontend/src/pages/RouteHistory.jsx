@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { getRouteHistory } from "../services/routeApi";
+import {
+    formatCargo,
+    formatPlace,
+    formatRouteName,
+    formatTripDate,
+    formatVehicle,
+} from "../utils/routeFormat";
 import "./RouteHistory.css";
 
 function formatDate(date) {
@@ -42,7 +50,7 @@ function RouteHistoryCard({ route }) {
             <div className="route-history__card-header">
                 <div className="route-history__route">
                     <span className="route-history__location">
-                        {route.origin || "Unknown origin"}
+                        {route.origin ? formatPlace(route.origin) : "Unknown origin"}
                     </span>
 
                     <span className="route-history__arrow" aria-hidden="true">
@@ -50,12 +58,12 @@ function RouteHistoryCard({ route }) {
                     </span>
 
                     <span className="route-history__location">
-                        {route.destination || "Unknown destination"}
+                        {route.destination ? formatPlace(route.destination) : "Unknown destination"}
                     </span>
                 </div>
 
                 <span className="route-history__date">
-                    {formatDate(route.departureDate)}
+                    Travel date {route.departureDate ? formatTripDate(route.departureDate) : formatDate(route.departureDate)}
                 </span>
             </div>
 
@@ -65,7 +73,7 @@ function RouteHistoryCard({ route }) {
                 <div className="route-history__detail">
                     <span className="route-history__label">Cargo</span>
                     <span className="route-history__value">
-                        {route.cargoType || "Not specified"}
+                        {route.cargoType ? formatCargo(route.cargoType) : "Not specified"}
                     </span>
                 </div>
 
@@ -81,20 +89,20 @@ function RouteHistoryCard({ route }) {
                 <div className="route-history__detail">
                     <span className="route-history__label">Vehicle</span>
                     <span className="route-history__value">
-                        {route.vehicleType || "Not specified"}
+                        {route.vehicleType ? formatVehicle(route.vehicleType) : "Not specified"}
                     </span>
                 </div>
 
                 <div className="route-history__detail">
                     <span className="route-history__label">Recommended</span>
                     <span className="route-history__recommendation">
-                        {route.recommendedRouteId || "Unavailable"}
+                        {route.recommendedRouteId ? formatRouteName(route.recommendedRouteId) : "None"}
                     </span>
                 </div>
             </div>
 
             <div className="route-history__footer">
-                <span>Planned {formatCreatedAt(route.createdAt)}</span>
+                <span>Searched {formatCreatedAt(route.createdAt)}</span>
             </div>
         </article>
     );
@@ -105,10 +113,8 @@ export default function RouteHistory() {
     const [status, setStatus] = useState("loading");
     const [errorMessage, setErrorMessage] = useState("");
 
-    async function loadHistory() {
-        setStatus("loading");
-        setErrorMessage("");
-
+    // Fetches history; state is only set after the request settles.
+    async function fetchHistory() {
         try {
             const history = await getRouteHistory();
             setRoutes(history);
@@ -117,14 +123,40 @@ export default function RouteHistory() {
             setRoutes([]);
             setErrorMessage(
                 error?.message ||
-                "We couldn't retrieve your route history. Please try again.",
+                "Check that the server is running, then try again.",
             );
             setStatus("error");
         }
     }
 
+    // "Try again" button: show the loading state, then fetch.
+    function retryHistory() {
+        setStatus("loading");
+        setErrorMessage("");
+        fetchHistory();
+    }
+
     useEffect(() => {
-        loadHistory();
+        let active = true;
+
+        getRouteHistory()
+            .then((history) => {
+                if (!active) return;
+                setRoutes(history);
+                setStatus("success");
+            })
+            .catch((error) => {
+                if (!active) return;
+                setErrorMessage(
+                    error?.message ||
+                    "Check that the server is running, then try again.",
+                );
+                setStatus("error");
+            });
+
+        return () => {
+            active = false;
+        };
     }, []);
 
     return (
@@ -132,16 +164,15 @@ export default function RouteHistory() {
             <div className="route-history__container">
                 <header className="route-history__header">
                     <div>
-                        <p className="route-history__eyebrow">LOGISTICS ACTIVITY</p>
-                        <h1>Route History</h1>
+                        <h1>History</h1>
                         <p className="route-history__subtitle">
-                            Review previously planned logistics routes.
+                            Trips searched in the route planner, newest first.
                         </p>
                     </div>
 
                     {status === "success" && routes.length > 0 && (
                         <span className="route-history__count">
-                            {routes.length} {routes.length === 1 ? "route" : "routes"}
+                            {routes.length} {routes.length === 1 ? "trip" : "trips"}
                         </span>
                     )}
                 </header>
@@ -149,42 +180,37 @@ export default function RouteHistory() {
                 {status === "loading" && (
                     <section className="route-history__state" role="status">
                         <div className="route-history__spinner" aria-hidden="true" />
-                        <h2>Loading route history…</h2>
-                        <p>Retrieving your previously planned routes.</p>
+                        <h2>Loading history…</h2>
                     </section>
                 )}
 
                 {status === "error" && (
                     <section className="route-history__state route-history__state--error">
-                        <div className="route-history__state-icon" aria-hidden="true">
-                            !
-                        </div>
-
-                        <h2>History unavailable</h2>
+                        <h2>We couldn't load your history</h2>
 
                         <p>{errorMessage}</p>
 
                         <button
                             type="button"
                             className="route-history__retry"
-                            onClick={loadHistory}
+                            onClick={retryHistory}
                         >
-                            TRY AGAIN
+                            Try again
                         </button>
                     </section>
                 )}
 
                 {status === "success" && routes.length === 0 && (
                     <section className="route-history__state">
-                        <div className="route-history__empty-icon" aria-hidden="true">
-                            ↗
-                        </div>
-
-                        <h2>No route history yet</h2>
+                        <h2>No trips yet</h2>
 
                         <p>
-                            Routes you plan will appear here once they have been saved.
+                            Every trip you search in the route planner is saved here.
                         </p>
+
+                        <Link to="/route-planner" className="route-history__retry">
+                            Plan a route
+                        </Link>
                     </section>
                 )}
 

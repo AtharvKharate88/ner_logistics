@@ -9,6 +9,7 @@ function FieldOfficerLogin() {
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -34,7 +35,7 @@ function FieldOfficerLogin() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Login failed.");
+        throw new Error(data.message || "Incorrect username or password.");
       }
 
       if (data.user?.role !== "FIELD_OFFICER") {
@@ -45,8 +46,13 @@ function FieldOfficerLogin() {
       localStorage.setItem("ner_user", JSON.stringify(data.user));
 
       navigate("/dashboard");
-    } catch (error) {
-      setError(error.message);
+    } catch (requestError) {
+      const message = String(requestError?.message || "");
+      setError(
+        message.toLowerCase().includes("failed to fetch")
+          ? "Can't reach the server. Check your connection and try again."
+          : message || "Login failed. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -54,186 +60,82 @@ function FieldOfficerLogin() {
 
   return (
     <div className="field-login">
-
-      {/* Decorative background glow */}
-      <div className="field-login__glow" />
-
       <div className="field-login__container">
-
-        {/* Left information section */}
         <section className="field-login__info">
-
-          <span className="field-login__badge">
-            SECURITY · SECURE ACCESS
-          </span>
-
-          <h1>
-            Field Officer
-            <span> Portal</span>
-          </h1>
+          <h1>Field officer login</h1>
 
           <p className="field-login__description">
-            Secure access for authorized field officers to report
-            incidents and monitor logistics operations across
-            North-East India.
+            For officers reporting road problems across North-East India.
+            Accounts are created by your administrator.
           </p>
 
-          <div className="field-login__features">
-
-            <div className="field-login__feature">
-              <div className="field-login__feature-icon">
-                ⚠
-              </div>
-
-              <div>
-                <h3>Report Incidents</h3>
-                <p>
-                  Submit real-time environmental and road incident reports.
-                </p>
-              </div>
-            </div>
-
-            <div className="field-login__feature">
-              <div className="field-login__feature-icon">
-                ◉
-              </div>
-
-              <div>
-                <h3>Field Intelligence</h3>
-                <p>
-                  Help improve route safety using live field information.
-                </p>
-              </div>
-            </div>
-
-            <div className="field-login__feature">
-              <div className="field-login__feature-icon">
-                ✓
-              </div>
-
-              <div>
-                <h3>Secure Access</h3>
-                <p>
-                  Authorized personnel only.
-                </p>
-              </div>
-            </div>
-
-          </div>
-
+          <p className="field-login__list-title">After you log in you can</p>
+          <ul className="field-login__list">
+            <li>Report a landslide, flood or damaged road with a photo and GPS location.</li>
+            <li>See the reports you have filed and their status.</li>
+            <li>Help travellers: reports near a planned route appear on that route.</li>
+          </ul>
         </section>
 
-        {/* Login section */}
-        <section className="field-login__card">
+        <section className="field-login__card" aria-labelledby="login-title">
+          <h2 id="login-title">Log in</h2>
 
-          <div className="field-login__card-header">
-
-            <div className="field-login__icon">
-              🛡
-            </div>
-
-            <div>
-              <span>
-                AUTHORIZED PERSONNEL
-              </span>
-
-              <h2>
-                Sign in to your account
-              </h2>
-            </div>
-
-          </div>
-
-          <div className="field-login__divider" />
-
-          <form
-            className="field-login__form"
-            onSubmit={handleSubmit}
-          >
-
+          <form className="field-login__form" onSubmit={handleSubmit} noValidate>
             <div className="field-login__group">
-
-              <label htmlFor="username">
-                USERNAME
-              </label>
-
+              <label htmlFor="username">Username</label>
               <input
                 id="username"
                 type="text"
-                placeholder="Enter your username"
+                autoComplete="username"
                 value={username}
-                onChange={(event) =>
-                  setUsername(event.target.value)
-                }
+                onChange={(event) => setUsername(event.target.value)}
                 required
               />
-
             </div>
 
             <div className="field-login__group">
-
-              <label htmlFor="password">
-                PASSWORD
-              </label>
-
-              <input
-                id="password"
-                type="password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(event) =>
-                  setPassword(event.target.value)
-                }
-                required
-              />
-
+              <label htmlFor="password">Password</label>
+              <div className="field-login__password">
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="field-login__toggle"
+                  onClick={() => setShowPassword((shown) => !shown)}
+                  aria-pressed={showPassword}
+                  aria-controls="password"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
             </div>
 
             {error ? (
-              <div
-                className="field-login__error"
-                role="alert"
-              >
+              <p className="field-login__error" role="alert">
                 {error}
-              </div>
+              </p>
             ) : null}
 
             <button
               type="submit"
               className="field-login__button"
-              disabled={loading}
+              disabled={loading || !username || !password}
             >
-              {loading
-                ? "Signing in..."
-                : "Sign In"
-              }
-
-              <span aria-hidden="true">
-                →
-              </span>
-
+              {loading ? "Logging in…" : "Log in"}
             </button>
-
           </form>
 
-          <div className="field-login__footer">
-
-            <span className="field-login__status-dot" />
-
-            <span>
-              VERIFIED USER
-            </span>
-
-            <p>
-              Protected field officer access
-            </p>
-
-          </div>
-
+          <p className="field-login__help">
+            No account yet? Ask your administrator to create one for you.
+          </p>
         </section>
-
       </div>
-
     </div>
   );
 }

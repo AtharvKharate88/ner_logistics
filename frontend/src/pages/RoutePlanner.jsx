@@ -6,14 +6,26 @@ import RouteForm from "../components/route-planner/RouteForm";
 import RouteMap from "../components/route-planner/RouteMap";
 
 import { planRoute } from "../services/api";
-import { friendlyApiError } from "../utils/routeFormat";
+import {
+  formatDistance,
+  formatDuration,
+  formatRouteName,
+  friendlyApiError,
+} from "../utils/routeFormat";
 
 import "./RoutePlanner.css";
+
+// Today's date as YYYY-MM-DD in the user's own time zone.
+function todayIso() {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+}
 
 const INITIAL_FORM = {
   origin: "",
   destination: "",
-  departureDate: "",
+  departureDate: todayIso(),
   cargoType: "medicine",
   vehicleType: "Truck",
   weight: "500",
@@ -93,6 +105,11 @@ function RoutePlanner() {
   const [routeData, setRouteData] =
     useState(null);
 
+  const recommendedRoute =
+    routeData?.routes?.find(
+      (route) => route.routeId === routeData.recommendedRouteId
+    ) || routeData?.routes?.[0] || null;
+
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -162,18 +179,13 @@ function RoutePlanner() {
 
           <header className="route-planner__header">
 
-            <p className="route-planner__eyebrow">
-              Logistics Intelligence
-            </p>
-
             <h1>
-              Route Planner
+              Route planner
             </h1>
 
             <p className="route-planner__subtitle">
-              Plan safer and more reliable
-              transportation routes across
-              North-East India.
+              Find up to three road routes between two towns and see
+              how risky each one is on your travel date.
             </p>
 
           </header>
@@ -216,8 +228,8 @@ function RoutePlanner() {
               {loading ? (
                 <Loading
                   fullPage
-                  message="Calculating safest route..."
-                  detail="Querying the route engine for distance, alternatives, and risk coverage."
+                  message="Finding routes…"
+                  detail="Searching the road network and looking up risk for every road segment. This usually takes 5 to 15 seconds."
                 />
               ) : null}
 
@@ -232,7 +244,7 @@ function RoutePlanner() {
             >
               <div>
                 <h2>
-                  Unable to plan your route
+                  We couldn't plan this trip
                 </h2>
 
                 <p>
@@ -255,18 +267,17 @@ function RoutePlanner() {
               className="route-planner__demo"
               role="status"
             >
-              <strong>
-                Demo fallback mode
-              </strong>
+              <div>
+                <strong>
+                  Showing sample routes
+                </strong>
 
-              <p>
-                The Python route engine was
-                unavailable, so the API returned
-                labeled approximate corridors
-                based on your request. Start the
-                route-engine service for real
-                graph routing.
-              </p>
+                <p>
+                  The route engine isn't running, so these are
+                  approximate sample routes, not real results.
+                  Start the route engine and search again.
+                </p>
+              </div>
             </div>
           ) : null}
 
@@ -279,23 +290,21 @@ function RoutePlanner() {
                 className="route-planner__analysis-content"
               >
 
-                <span
-                  className="route-planner__analysis-eyebrow"
-                >
-                  NEXT STEP
-                </span>
-
                 <h2>
-                  Analyze and Compare Route Risks
+                  {routeData.routes.length === 1
+                    ? "1 route found"
+                    : `${routeData.routes.length} routes found`}
                 </h2>
 
-                <p>
-                  Your routes have been generated
-                  successfully. Compare environmental
-                  risks and analyze each available
-                  route before making a transportation
-                  decision.
-                </p>
+                {recommendedRoute ? (
+                  <p>
+                    {formatRouteName(recommendedRoute.routeId)} is
+                    recommended: {formatDistance(recommendedRoute.distanceKm)},
+                    about {formatDuration(recommendedRoute.estimatedTimeHours)}.
+                    Compare all routes to see their risk along the way and
+                    any incidents reported nearby.
+                  </p>
+                ) : null}
 
               </div>
 
@@ -312,10 +321,7 @@ function RoutePlanner() {
                   })
                 }
               >
-                Analyze Route Risks
-                <span aria-hidden="true">
-                  →
-                </span>
+                Compare route risk
               </button>
 
             </section>

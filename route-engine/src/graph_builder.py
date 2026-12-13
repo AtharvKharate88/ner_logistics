@@ -262,11 +262,6 @@ def build_graph() -> GraphArtifacts:
             row.get("highway", "")
         )
 
-        osm_id = row.get(
-            "osm_id",
-            None,
-        )
-
         road_segment_id = row.get(
             "road_segment_id",
             None,
@@ -362,31 +357,16 @@ def build_graph() -> GraphArtifacts:
                     distance_km / speed_kmh
                 )
 
+                # Only the fields routing reads. Each edge is one straight
+                # piece between two nodes, so its geometry is the two node
+                # coordinates (encoded in the node ids) and is not stored.
+                # Every extra field here is repeated ~3.5M times in memory.
                 edge_data = {
                     "road_segment_id": str(
                         road_segment_id
                     ),
-                    "osm_id": (
-                        int(osm_id)
-                        if pd.notna(osm_id)
-                        else None
-                    ),
-                    "highway": highway,
-                    "distance_km": distance_km,
                     "length_km": distance_km,
-                    "speed_kmh": speed_kmh,
                     "travel_time_h": travel_time_h,
-                    "weight": distance_km,
-                    "surface": str(
-                        row.get(
-                            "surface",
-                            ""
-                        )
-                    ),
-                    "geometry": [
-                        [lon1, lat1],
-                        [lon2, lat2],
-                    ],
                 }
 
                 # ------------------------------------------------

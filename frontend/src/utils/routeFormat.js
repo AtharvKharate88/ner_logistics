@@ -23,6 +23,53 @@ export const VEHICLE_OPTIONS = [
   { value: "Tempo", label: "Tempo" },
 ];
 
+/** "route_1" -> "Route 1". */
+export function formatRouteName(routeId) {
+  const match = /^route_(\d+)$/i.exec(String(routeId || ""));
+  if (match) return `Route ${match[1]}`;
+  return routeId ? String(routeId) : "Route";
+}
+
+function labelFrom(options, value) {
+  if (!value) return "—";
+  const found = options.find(
+    (option) => option.value.toLowerCase() === String(value).toLowerCase()
+  );
+  if (found) return found.label;
+  const text = String(value);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function formatCargo(value) {
+  return labelFrom(CARGO_OPTIONS, value);
+}
+
+export function formatVehicle(value) {
+  return labelFrom(VEHICLE_OPTIONS, value);
+}
+
+/** "2025-07-15" -> "15 Jul 2025". */
+export function formatTripDate(value) {
+  if (!value) return "—";
+  const parsed = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return String(value);
+  return parsed.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+/** A place name, or "26.1445,91.7362" -> "26.14°N, 91.74°E". */
+export function formatPlace(value) {
+  const text = String(value || "").trim();
+  const match = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(text);
+  if (!match) return text || "—";
+  const lat = Number(match[1]);
+  const lon = Number(match[2]);
+  return `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}`;
+}
+
 export function formatDistance(km) {
   if (!Number.isFinite(km)) return "—";
   return `${Math.round(km).toLocaleString()} km`;

@@ -71,9 +71,7 @@ def build_report() -> str:
     config = RouteRiskConfig.from_env()
     departure_date = risk_service.parse_departure_date(DEPARTURE_DATE)
 
-    day_predictions = risk_service._predictions
-    day_predictions = day_predictions[day_predictions["date"] == departure_date]
-    segment_ids = day_predictions["road_segment_id"].head(24).tolist()
+    segment_ids = risk_service.segment_ids_for_date(departure_date, limit=24)
     route_response = _build_sample_routes(segment_ids)
     enriched = enrich_routes_with_risk(route_response, departure_date, risk_service, config)
 

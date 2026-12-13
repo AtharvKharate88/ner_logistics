@@ -1,16 +1,28 @@
 import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { isFieldOfficer, logout } from "../utils/auth";
 import "./Navbar.css";
 
 const NAV_ITEMS = [
   { to: "/", label: "Home", end: true },
-  { to: "/route-planner", label: "Route Planner" },
-  { to: "/risk-prediction", label: "Risk Prediction" },
-  { to: "/route-history", label: "Route History" },
+  { to: "/route-planner", label: "Route planner" },
+  { to: "/risk-prediction", label: "Risk prediction" },
+  { to: "/route-history", label: "History" },
 ];
 
 function Navbar({ onMenuClick }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const navigate = useNavigate();
+
+  // Re-read login state on every navigation (login and logout both navigate).
+  useLocation();
+  const loggedIn = isFieldOfficer();
+
+  const handleLogout = () => {
+    logout();
+    setIsMenuOpen(false);
+    navigate("/");
+  };
 
   const handleToggle = () => {
     setIsMenuOpen((open) => !open);
@@ -103,7 +115,7 @@ function Navbar({ onMenuClick }) {
               </span>
 
               <span className="navbar__subtitle">
-                AI-powered logistics intelligence
+                Route risk planner · North-East India
               </span>
             </span>
           </Link>
@@ -151,23 +163,35 @@ function Navbar({ onMenuClick }) {
           ))}
 
           <div className="navbar__auth">
+            {loggedIn ? (
+              <>
+                <NavLink
+                  to="/dashboard"
+                  className={({ isActive }) =>
+                    `navbar__link${isActive ? " navbar__link--active" : ""}`
+                  }
+                  onClick={closeMenu}
+                >
+                  Dashboard
+                </NavLink>
 
-            <Link
-              to="/field-officer/login"
-              className="navbar__login-button"
-              onClick={closeMenu}
-            >
-              Login
-            </Link>
-
-            <Link
-              to="/field-officer/signup"
-              className="navbar__signup-button"
-              onClick={closeMenu}
-            >
-              Sign Up
-            </Link>
-
+                <button
+                  type="button"
+                  className="navbar__login-button"
+                  onClick={handleLogout}
+                >
+                  Log out
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/field-officer/login"
+                className="navbar__login-button"
+                onClick={closeMenu}
+              >
+                Field officer login
+              </Link>
+            )}
           </div>
         </nav>
 

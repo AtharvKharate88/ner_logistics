@@ -1,9 +1,13 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from src.risk.config import RouteRiskConfig
 
@@ -12,30 +16,87 @@ class RiskServiceError(ValueError):
     pass
 
 
+_EPOCH = date(1970, 1, 1)
+
+PREDICTION_COLUMNS = [
+    "road_segment_id",
+    "date",
+    "anomaly_score",
+    "risk_score",
+    "risk_level",
+]
+
+# Only the feature columns that lookups return are loaded.
+FEATURE_COLUMNS = [
+    "road_segment_id",
+    "date",
+    "rainfall_1d",
+    "rainfall_3d",
+    "rainfall_7d",
+    "slope",
+    "landslides_5km",
+]
+
+FEATURE_VALUE_COLUMNS = FEATURE_COLUMNS[2:]
+
+
+def _day_number(value: date) -> int:
+    return (value - _EPOCH).days
+
+
+def _day_to_date(day_number: int) -> date:
+    return _EPOCH + timedelta(days=int(day_number))
+
+
+def _optional_float(value: Any) -> float | None:
+    return None if pd.isna(value) else float(value)
+
+
+def _read_columns(path: Path, columns: list[str], label: str) -> pd.DataFrame:
+    """Read only the needed columns, with compact segment ids and dates.
+
+    road_segment_id becomes a pandas Categorical and date becomes an int32
+    day number (days since 1970-01-01), instead of millions of Python
+    string and date objects.
+    """
+    missing = set(columns) - set(pq.read_schema(path).names)
+    if missing:
+        raise RiskServiceError(f"{label} missing columns: {sorted(missing)}")
+
+    table = pq.read_table(path, columns=columns)
+    table = table.set_column(
+        table.schema.get_field_index("date"),
+        "date",
+        table.column("date").cast(pa.date32()).cast(pa.int32()),
+    )
+    table = table.set_column(
+        table.schema.get_field_index("road_segment_id"),
+        "road_segment_id",
+        table.column("road_segment_id").cast(pa.string()).dictionary_encode(),
+    )
+    return table.to_pandas()
+
+
 class RiskService:
     def __init__(self, config: RouteRiskConfig | None = None) -> None:
         self.config = config or RouteRiskConfig.from_env()
 
-        # Risk predictions
-        self._predictions: pd.DataFrame | None = None
+        # Predictions joined with the returned feature columns, sorted by day.
+        self._table: pd.DataFrame | None = None
 
-        # Environmental/model features
-        self._features: pd.DataFrame | None = None
+        # day number -> (first row, end row) in self._table
+        self._day_bounds: dict[int, tuple[int, int]] = {}
 
         self._available_dates: set[date] | None = None
 
     def load(self) -> None:
         """
-        Load both risk predictions and environmental features.
-        Data is loaded only once and then kept in memory.
+        Load risk predictions and environmental features once and keep
+        them in memory, organised so one day's rows can be sliced directly.
         """
 
-        if self._predictions is not None and self._features is not None:
+        if self._table is not None:
             return
-
-        # ---------------------------------------------------------
-        # Load risk predictions
-        # ---------------------------------------------------------
 
         predictions_path = self.config.predictions_path
 
@@ -43,31 +104,6 @@ class RiskService:
             raise RiskServiceError(
                 f"Risk predictions file not found: {predictions_path}"
             )
-
-        predictions = pd.read_parquet(predictions_path)
-
-        required_prediction_columns = {
-            "road_segment_id",
-            "date",
-            "anomaly_score",
-            "risk_score",
-            "risk_level",
-        }
-
-        missing = required_prediction_columns - set(predictions.columns)
-
-        if missing:
-            raise RiskServiceError(
-                f"Risk predictions missing columns: {sorted(missing)}"
-            )
-
-        predictions["date"] = pd.to_datetime(
-            predictions["date"]
-        ).dt.date
-
-        # ---------------------------------------------------------
-        # Load environmental/model features
-        # ---------------------------------------------------------
 
         features_path = (
             predictions_path.parent / "risk_model_features.parquet"
@@ -78,36 +114,48 @@ class RiskService:
                 f"Risk model features file not found: {features_path}"
             )
 
-        features = pd.read_parquet(features_path)
+        predictions = _read_columns(
+            predictions_path, PREDICTION_COLUMNS, "Risk predictions"
+        )
+        predictions["risk_level"] = predictions["risk_level"].astype("category")
 
-        required_feature_columns = {
-            "road_segment_id",
-            "date",
-            "rainfall_1d",
-            "rainfall_3d",
-            "rainfall_7d",
-            "slope",
-            "landslides_5km",
+        features = _read_columns(
+            features_path, FEATURE_COLUMNS, "Risk model features"
+        )
+
+        # Lookups only ever return features for segments that have a
+        # prediction, so align the features to the prediction categories.
+        segment_categories = predictions["road_segment_id"].cat.categories
+        predictions["road_segment_id"] = predictions["road_segment_id"].cat.set_categories(segment_categories)
+        features["road_segment_id"] = features["road_segment_id"].cat.set_categories(segment_categories)
+        features = features[features["road_segment_id"].notna()]
+
+        # The previous implementation used the first row when a
+        # segment/date pair was duplicated; keep that behaviour.
+        predictions = predictions.drop_duplicates(["date", "road_segment_id"], keep="first")
+        features = features.drop_duplicates(["date", "road_segment_id"], keep="first")
+
+        table = predictions.merge(
+            features,
+            on=["date", "road_segment_id"],
+            how="left",
+            sort=False,
+        )
+        del predictions, features
+
+        # Stable sort keeps the file's row order within each day.
+        table = table.sort_values("date", kind="stable").reset_index(drop=True)
+
+        days = table["date"].to_numpy()
+        unique_days, starts = np.unique(days, return_index=True)
+        ends = np.append(starts[1:], len(days))
+
+        self._day_bounds = {
+            int(day): (int(start), int(end))
+            for day, start, end in zip(unique_days, starts, ends)
         }
-
-        missing = required_feature_columns - set(features.columns)
-
-        if missing:
-            raise RiskServiceError(
-                f"Risk model features missing columns: {sorted(missing)}"
-            )
-
-        features["date"] = pd.to_datetime(
-            features["date"]
-        ).dt.date
-
-        # ---------------------------------------------------------
-        # Store in memory
-        # ---------------------------------------------------------
-
-        self._predictions = predictions
-        self._features = features
-        self._available_dates = set(predictions["date"].unique())
+        self._available_dates = {_day_to_date(day) for day in self._day_bounds}
+        self._table = table
 
     @property
     def available_date_range(self) -> tuple[date, date]:
@@ -161,6 +209,31 @@ class RiskService:
             f"Available range: {min_date.isoformat()} to {max_date.isoformat()}."
         )
 
+    def _day_rows(self, departure_date: date) -> pd.DataFrame:
+        """All rows for one date (a slice, not a scan of the whole year)."""
+        assert self._table is not None
+
+        bounds = self._day_bounds.get(_day_number(departure_date))
+        if bounds is None:
+            return self._table.iloc[0:0]
+
+        start, end = bounds
+        return self._table.iloc[start:end]
+
+    def segment_ids_for_date(
+        self,
+        departure_date: date,
+        limit: int | None = None,
+    ) -> list[str]:
+        """Segment ids that have a prediction on a date, in file order."""
+        self.load()
+
+        segment_ids = self._day_rows(departure_date)["road_segment_id"]
+        if limit is not None:
+            segment_ids = segment_ids.head(limit)
+
+        return [str(segment_id) for segment_id in segment_ids]
+
     def lookup_segments(
         self,
         segment_ids: list[str],
@@ -169,121 +242,45 @@ class RiskService:
 
         self.load()
 
-        assert self._predictions is not None
-        assert self._features is not None
-
         if not segment_ids:
             return {}
 
-        # ---------------------------------------------------------
-        # Get risk predictions for requested date
-        # ---------------------------------------------------------
+        day = self._day_rows(departure_date)
 
-        day_predictions = self._predictions[
-            self._predictions["date"] == departure_date
-        ]
-
-        prediction_indexed = day_predictions.set_index(
-            "road_segment_id"
+        # Each segment appears at most once per day, so the index is unique.
+        positions = pd.Index(day["road_segment_id"]).get_indexer(
+            pd.Index([str(segment_id) for segment_id in segment_ids])
         )
 
-        # ---------------------------------------------------------
-        # Get environmental features for requested date
-        # ---------------------------------------------------------
-
-        day_features = self._features[
-            self._features["date"] == departure_date
-        ]
-
-        feature_indexed = day_features.set_index(
-            "road_segment_id"
-        )
-
-        # ---------------------------------------------------------
-        # Build response
-        # ---------------------------------------------------------
+        anomaly_scores = day["anomaly_score"].to_numpy()
+        risk_scores = day["risk_score"].to_numpy()
+        risk_levels = day["risk_level"].to_numpy()
+        feature_values = {
+            column: day[column].to_numpy()
+            for column in FEATURE_VALUE_COLUMNS
+        }
 
         results: dict[str, dict[str, Any] | None] = {}
 
-        for segment_id in segment_ids:
+        for segment_id, position in zip(segment_ids, positions):
+
+            if segment_id in results:
+                continue
 
             # No risk prediction for this segment
-            if segment_id not in prediction_indexed.index:
+            if position < 0:
                 results[segment_id] = None
                 continue
 
-            prediction_row = prediction_indexed.loc[segment_id]
-
-            # Protect against duplicate segment IDs
-            if isinstance(prediction_row, pd.DataFrame):
-                prediction_row = prediction_row.iloc[0]
-
             result: dict[str, Any] = {
-                # Existing risk information
-                "anomalyScore": float(
-                    prediction_row["anomaly_score"]
-                ),
-                "riskScore": float(
-                    prediction_row["risk_score"]
-                ),
-                "riskLevel": str(
-                    prediction_row["risk_level"]
-                ),
+                "anomalyScore": float(anomaly_scores[position]),
+                "riskScore": float(risk_scores[position]),
+                "riskLevel": str(risk_levels[position]),
             }
 
-            # -----------------------------------------------------
-            # Add environmental features
-            # -----------------------------------------------------
-
-            if segment_id in feature_indexed.index:
-
-                feature_row = feature_indexed.loc[segment_id]
-
-                # Protect against duplicate segment IDs
-                if isinstance(feature_row, pd.DataFrame):
-                    feature_row = feature_row.iloc[0]
-
-                result.update({
-                    "rainfall_1d": (
-                        float(feature_row["rainfall_1d"])
-                        if pd.notna(feature_row["rainfall_1d"])
-                        else None
-                    ),
-
-                    "rainfall_3d": (
-                        float(feature_row["rainfall_3d"])
-                        if pd.notna(feature_row["rainfall_3d"])
-                        else None
-                    ),
-
-                    "rainfall_7d": (
-                        float(feature_row["rainfall_7d"])
-                        if pd.notna(feature_row["rainfall_7d"])
-                        else None
-                    ),
-
-                    "slope": (
-                        float(feature_row["slope"])
-                        if pd.notna(feature_row["slope"])
-                        else None
-                    ),
-
-                    "landslides_5km": (
-                        float(feature_row["landslides_5km"])
-                        if pd.notna(feature_row["landslides_5km"])
-                        else None
-                    ),
-                })
-
-            else:
-                # Features unavailable for this segment
-                result.update({
-                    "rainfall_1d": None,
-                    "rainfall_3d": None,
-                    "rainfall_7d": None,
-                    "slope": None,
-                    "landslides_5km": None,
-                })
+            # Environmental features; None when missing for this segment.
+            for column in FEATURE_VALUE_COLUMNS:
+                result[column] = _optional_float(feature_values[column][position])
 
             results[segment_id] = result
 
@@ -298,43 +295,40 @@ class RiskService:
 
         self.load()
 
-        assert self._predictions is not None
+        assert self._table is not None
 
         if start_date > end_date:
             raise RiskServiceError(
                 "startDate cannot be after endDate."
             )
 
-        # ---------------------------------------------------------
-        # Filter predictions for this segment and date range
-        # ---------------------------------------------------------
+        table = self._table
 
-        history = self._predictions[
-            (self._predictions["road_segment_id"] == segment_id)
-            & (self._predictions["date"] >= start_date)
-            & (self._predictions["date"] <= end_date)
-        ].copy()
+        history = table[
+            (table["road_segment_id"] == segment_id)
+            & (table["date"] >= _day_number(start_date))
+            & (table["date"] <= _day_number(end_date))
+        ]
 
         if history.empty:
             return []
 
-        history = history.sort_values("date")
+        history = history.sort_values("date", kind="stable")
 
-        # ---------------------------------------------------------
-        # Build historical response
-        # ---------------------------------------------------------
-
-        results: list[dict[str, Any]] = []
-
-        for _, row in history.iterrows():
-            results.append({
-                "date": row["date"].isoformat(),
-                "riskScore": float(row["risk_score"]),
-                "riskLevel": str(row["risk_level"]),
-                "anomalyScore": float(row["anomaly_score"]),
-            })
-
-        return results
+        return [
+            {
+                "date": _day_to_date(day_number).isoformat(),
+                "riskScore": float(risk_score),
+                "riskLevel": str(risk_level),
+                "anomalyScore": float(anomaly_score),
+            }
+            for day_number, risk_score, risk_level, anomaly_score in zip(
+                history["date"].to_numpy(),
+                history["risk_score"].to_numpy(),
+                history["risk_level"].to_numpy(),
+                history["anomaly_score"].to_numpy(),
+            )
+        ]
 
 
 _SERVICE: RiskService | None = None

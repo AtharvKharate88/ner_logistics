@@ -64,36 +64,31 @@ function routeStroke(
     };
   }
 
-  // Recommended route
-  if (isRecommended) {
-    return {
-      color: "#52B788",
-      weight: 5,
-      opacity: 0.9,
-    };
-  }
+  // Other routes are coloured by risk level, so only the selected
+  // route is green. The recommended one is just a little thicker.
+  const weightBoost = isRecommended ? 1 : 0;
 
-  // Alternative routes
   if (level === "HIGH") {
     return {
       color: "#E63946",
-      weight: 3.5,
-      opacity: 0.8,
+      weight: 3.5 + weightBoost,
+      opacity: 0.85,
     };
   }
 
   if (level === "MEDIUM") {
     return {
       color: "#F4A261",
-      weight: 3.5,
-      opacity: 0.8,
+      weight: 3.5 + weightBoost,
+      opacity: 0.85,
     };
   }
 
+  // Low risk or unknown
   return {
-    color: "#C9A227",
-    weight: 3,
-    opacity: 0.75,
+    color: "#8AA399",
+    weight: 3.5 + weightBoost,
+    opacity: 0.85,
   };
 }
 
@@ -202,7 +197,7 @@ function RouteMap({
   className = "",
 
   emptyMessage =
-    "Enter your origin and destination to generate route recommendations.",
+    "Choose two towns and a date to see the routes here.",
 }) {
   // Convert GeoJSON coordinates into Leaflet coordinates
   const prepared = useMemo(() => {
@@ -419,10 +414,9 @@ function RouteMap({
             "
           >
             <p>
-              Route metrics are
-              available, but geometry
-              was not returned for
-              map rendering.
+              Distances and risk are ready,
+              but this route has no map
+              line to draw.
             </p>
           </div>
         ) : null}

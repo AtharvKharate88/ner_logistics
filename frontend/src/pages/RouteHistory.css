@@ -1,6 +1,6 @@
 .route-history {
     min-height: 100%;
-    padding: var(--space-12) var(--space-6);
+    padding: var(--space-8) var(--space-6) var(--space-12);
     background: var(--color-forest-bg);
     color: var(--color-forest-text);
 }
@@ -15,37 +15,31 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: var(--space-6);
-    margin-bottom: var(--space-8);
+    margin-bottom: var(--space-6);
 }
 
-.route-history__eyebrow {
-    margin: 0 0 var(--space-2);
-    color: var(--color-forest-accent);
-    font-size: var(--font-xs);
-    font-weight: 700;
-    letter-spacing: 0.12em;
-}
 
 .route-history__header h1 {
     margin: 0;
-    font-size: clamp(2rem, 4vw, 2.5rem);
-    line-height: 1.1;
-    font-weight: 700;
+    font-size: clamp(1.6rem, 2.2vw, 2rem);
+    line-height: 1.15;
+    font-weight: 650;
+    letter-spacing: -0.02em;
 }
 
 .route-history__subtitle {
-    margin: var(--space-3) 0 0;
-    color: var(--color-forest-muted);
+    margin: var(--space-2) 0 0;
+    color: var(--color-forest-text-soft);
     font-size: var(--font-base);
 }
 
 .route-history__count {
     flex-shrink: 0;
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-1) var(--space-3);
     border: 1px solid var(--color-forest-border);
     border-radius: 999px;
     background: var(--color-forest-surface);
-    color: var(--color-forest-accent);
+    color: var(--color-forest-text-soft);
     font-size: var(--font-sm);
     font-weight: 600;
 }
@@ -58,21 +52,10 @@
 }
 
 .route-history__card {
-    padding: var(--space-6);
+    padding: var(--space-5) var(--space-6);
     border: 1px solid var(--color-forest-border);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-lg);
     background: var(--color-forest-surface);
-    box-shadow: var(--shadow-md);
-    transition:
-        border-color 160ms ease,
-        transform 160ms ease,
-        box-shadow 160ms ease;
-}
-
-.route-history__card:hover {
-    border-color: var(--color-forest-accent);
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lg);
 }
 
 .route-history__card-header {
@@ -92,12 +75,12 @@
 
 .route-history__location {
     font-size: var(--font-lg);
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .route-history__arrow {
-    color: var(--color-forest-accent);
-    font-size: var(--font-xl);
+    color: var(--color-forest-muted);
+    font-size: var(--font-lg);
 }
 
 .route-history__date {
@@ -108,7 +91,7 @@
 
 .route-history__divider {
     height: 1px;
-    margin: var(--space-5) 0;
+    margin: var(--space-4) 0;
     background: var(--color-forest-border);
 }
 
@@ -127,30 +110,23 @@
 .route-history__label {
     color: var(--color-forest-muted);
     font-size: var(--font-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-weight: 500;
 }
 
 .route-history__value {
     color: var(--color-forest-text);
     font-size: var(--font-sm);
     font-weight: 600;
-    text-transform: capitalize;
 }
 
 .route-history__recommendation {
-    width: fit-content;
-    padding: var(--space-1) var(--space-3);
-    border-radius: 999px;
-    background: var(--color-secondary-light);
-    color: var(--color-forest-accent);
+    color: var(--color-forest-accent-soft);
     font-size: var(--font-sm);
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .route-history__footer {
-    margin-top: var(--space-5);
+    margin-top: var(--space-4);
     color: var(--color-forest-muted);
     font-size: var(--font-xs);
 }
@@ -162,10 +138,10 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 320px;
+    min-height: 280px;
     padding: var(--space-8);
     border: 1px solid var(--color-forest-border);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-lg);
     background: var(--color-forest-surface);
     text-align: center;
 }
@@ -207,13 +183,13 @@
 .route-history__retry {
     margin-top: var(--space-5);
     padding: var(--space-3) var(--space-5);
-    border: 1px solid var(--color-forest-accent);
+    border: 1px solid var(--color-forest-border);
     border-radius: var(--radius-md);
     background: transparent;
-    color: var(--color-forest-accent);
+    color: var(--color-forest-text);
     font: inherit;
     font-size: var(--font-sm);
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
 }
 
