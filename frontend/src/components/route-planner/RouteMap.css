@@ -1,194 +1,30 @@
-/* ========================================
-   REUSABLE ROUTE MAP
-======================================== */
+.route-map { display: flex; flex: 1; min-height: 22rem; }
+.route-map__frame { position: relative; flex: 1; min-height: 22rem; overflow: hidden; background: var(--olive-deep); isolation: isolate; }
+.route-map__leaflet { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--olive-deep); }
 
-.route-map {
-  display: flex;
+/* Warm the dark tiles toward the site's olive */
+.route-map .leaflet-tile-pane { filter: brightness(1.7) sepia(1) hue-rotate(32deg) saturate(0.6) brightness(0.8); }
 
-  flex-direction: column;
+.route-map__overlay { position: absolute; inset: 0; z-index: 500; display: grid; place-items: center; padding: 1.5rem; text-align: center; pointer-events: none; background: rgba(20, 27, 14, 0.45); }
+.route-map__overlay p { max-width: 20rem; padding: 0.9rem 1.2rem; background: var(--glass); border: 1px solid var(--line); }
+.route-map__overlay--soft { background: transparent; place-items: end center; }
 
-  width: 100%;
-
-  min-height: 22rem;
-
-  border:
-    1px solid
-    var(--color-forest-border);
-
-  border-radius:
-    var(--radius-lg);
-
-  background:
-    var(--color-forest-surface);
-
-  overflow: hidden;
+.map-pin span {
+  display: block;
+  width: 24px;
+  height: 24px;
+  background: var(--cream);
+  border: 2px solid var(--olive);
+  border-radius: 50% 50% 50% 0;
+  rotate: -45deg;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  animation: pin-drop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
+.map-pin span::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--olive); }
+.map-pin--destination span { background: var(--gold); }
+@keyframes pin-drop { from { opacity: 0; translate: 0 -26px; } to { opacity: 1; translate: 0 0; } }
 
-
-/* ========================================
-   MAP FRAME
-======================================== */
-
-.route-map__frame {
-  position: relative;
-
-  width: 100%;
-
-  min-height: 22rem;
-
-  height: 22rem;
-}
-
-
-/* ========================================
-   LEAFLET CONTAINER
-======================================== */
-
-.route-map__leaflet {
-  width: 100%;
-
-  height: 100%;
-
-  background:
-    var(--color-forest-bg-deep);
-
-  z-index: 0;
-}
-
-
-/* ========================================
-   EMPTY / STATUS OVERLAY
-======================================== */
-
-.route-map__overlay {
-  position: absolute;
-
-  inset: 0;
-
-  z-index: 400;
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  padding:
-    var(--space-6);
-
-  background:
-    color-mix(
-      in srgb,
-      var(--color-forest-bg)
-        55%,
-      transparent
-    );
-
-  pointer-events: none;
-}
-
-
-.route-map__overlay--soft {
-  background:
-    color-mix(
-      in srgb,
-      var(--color-forest-bg)
-        35%,
-      transparent
-    );
-
-  align-items: flex-end;
-
-  padding-bottom:
-    var(--space-6);
-}
-
-
-.route-map__overlay p {
-  max-width: 24rem;
-
-  padding:
-    var(--space-4)
-    var(--space-5);
-
-  border:
-    1px solid
-    var(--color-forest-border);
-
-  border-radius:
-    var(--radius-lg);
-
-  background:
-    color-mix(
-      in srgb,
-      var(--color-forest-surface)
-        92%,
-      black
-    );
-
-  color:
-    var(--color-forest-text);
-
-  font-size:
-    var(--font-sm);
-
-  text-align: center;
-
-  box-shadow:
-    var(--shadow-md);
-}
-
-
-/* ========================================
-   RISK PREDICTION MAP VARIANT
-======================================== */
-
-/* Only Risk Prediction gets the larger map */
-.risk-prediction__map
-  .route-map__frame {
-  height: 32rem;
-
-  min-height: 32rem;
-}
-
-
-/* ========================================
-   TABLET
-======================================== */
-
-@media (
-  max-width: 64rem
-) {
-
-  .risk-prediction__map
-    .route-map__frame {
-    height: 28rem;
-
-    min-height: 28rem;
-  }
-
-}
-
-
-/* ========================================
-   MOBILE
-======================================== */
-
-@media (
-  max-width: 48rem
-) {
-
-  .route-map__frame {
-    height: 20rem;
-
-    min-height: 20rem;
-  }
-
-  .risk-prediction__map
-    .route-map__frame {
-    height: 22rem;
-
-    min-height: 22rem;
-  }
-
-}
+.route-map .leaflet-popup-content-wrapper, .route-map .leaflet-popup-tip { color: var(--cream); background: var(--olive-raised); border-radius: 0; }
+.route-map .leaflet-bar a { color: var(--cream); background: var(--olive-panel); border-color: var(--line); border-radius: 0; }
+.route-map .leaflet-control-attribution { color: var(--cream-muted); background: rgba(20, 27, 14, 0.85); }
+.route-map .leaflet-control-attribution a { color: var(--gold-light); }

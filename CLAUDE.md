@@ -42,6 +42,7 @@ npm install
 npm run dev
 npm run build
 npm run lint
+npm test                                  # Vitest behaviour tests in frontend/tests (API and map are mocked)
 
 # ML pipeline (offline)
 cd ml
@@ -89,4 +90,4 @@ The backend has parallel files with dot-case vs camelCase names. **The live ones
 Similarly in route-engine, `src/api.py` uses `src/route_finder.py` and `src/graph_builder.py`; `src/graph/`, `src/routing/`, `src/scoring/` are older scaffolding. In ml/, `*_backup.py` scripts are old copies.
 
 ### Frontend
-React Router pages in `src/pages/` (Landing, Login, Signup, RoutePlanner, RiskPrediction, RouteHistory, Dashboard, ReportIncident, AdminPanel). Login state lives in `auth/AuthProvider.jsx` (`useAuth()`); guard pages with `components/RequireRole.jsx`, and call the API through `apiRequest` in `services/api.js`, which attaches the token and signs out on an expired one. Map rendering uses Leaflet/react-leaflet (`components/route-planner/RouteMap.jsx`, optional `VITE_CARTO_API_KEY`). Plain CSS files co-located with components; design tokens in `src/styles/variables.css`.
+React Router pages in `src/pages/` (Landing, Login, Signup, RoutePlanner, RiskPrediction, RouteHistory, Dashboard, ReportIncident, AdminPanel). Login state lives in `auth/AuthProvider.jsx` (`useAuth()`); guard pages with `components/RequireRole.jsx`, and call the API through `apiRequest` in `services/api.js`, which attaches the token and signs out on an expired one. Map rendering uses Leaflet/react-leaflet (`components/route-planner/RouteMap.jsx`, optional `VITE_CARTO_API_KEY`). Plain CSS files co-located with components; design tokens and shared button styles are in `src/styles/`. The look ("Rain Ridge": olive, cream, gold) uses `components/Backdrop.jsx` for the painted rain scene and `src/motion/` for Lenis smooth scrolling and GSAP reveals, both switched off under reduced motion.

@@ -69,57 +69,14 @@ function Navbar({ onMenuClick }) {
             className="navbar__brand"
             onClick={closeMenu}
           >
-            <span className="navbar__mark" aria-hidden="true">
-              <svg
-                viewBox="0 0 32 32"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <circle
-                  cx="8"
-                  cy="23"
-                  r="3.1"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                />
-
-                <circle
-                  cx="15.5"
-                  cy="8"
-                  r="3.1"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                />
-
-                <circle
-                  cx="25"
-                  cy="20"
-                  r="3.1"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                />
-
-                <path
-                  d="M10.6 20.6 13.4 10.8M18.4 9.8 22.6 17.6M10.7 23.6 21.9 20.8"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-
-                <circle cx="8" cy="23" r="1.1" fill="currentColor" />
-                <circle cx="15.5" cy="8" r="1.1" fill="currentColor" />
-                <circle cx="25" cy="20" r="1.1" fill="currentColor" />
-              </svg>
-            </span>
+            <svg className="navbar__mark" viewBox="0 0 42 30" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M1 27 L13 8 L20 18 L26 10 L41 27" />
+              <path d="M9 27 L14 20 L19 27" />
+            </svg>
 
             <span className="navbar__identity">
-              <span className="navbar__title">
-                NER Logistics
-              </span>
-
-              <span className="navbar__subtitle">
-                Route risk planner · North-East India
-              </span>
+              <span className="navbar__title">NER Logistics AI</span>
+              <span className="navbar__subtitle">Route risk planner for North-East India</span>
             </span>
           </Link>
         </div>

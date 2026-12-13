@@ -91,6 +91,14 @@ export function formatRiskScore(score) {
   return String(Math.round(Number(score)));
 }
 
+// Scores are percentiles below 100; don't round 99.6 up to a perfect 100.
+export function formatScore(value) {
+  const number = Number(value);
+  if (value === null || value === undefined || !Number.isFinite(number)) return "—";
+  if (number >= 99.5 && number < 100) return number.toFixed(1);
+  return String(Math.round(number));
+}
+
 export function normalizeRiskLevel(level) {
   const value = String(level || "UNKNOWN").toUpperCase();
   if (value === "LOW" || value === "MEDIUM" || value === "HIGH") return value;

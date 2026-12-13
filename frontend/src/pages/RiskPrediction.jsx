@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import RouteMap from "../components/route-planner/RouteMap";
+import RiskScale from "../components/route-planner/RiskScale";
 
 import {
   formatCargo,
@@ -9,6 +10,7 @@ import {
   formatDuration,
   formatPlace,
   formatRouteName,
+  formatScore,
   formatTripDate,
   formatVehicle,
   normalizeRiskLevel,
@@ -22,14 +24,6 @@ const LEVEL_LABEL = {
   HIGH: "High risk",
   UNKNOWN: "Risk unknown",
 };
-
-function formatScore(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return "—";
-  // Scores are percentiles below 100; don't round 99.6 up to a perfect 100.
-  if (number >= 99.5 && number < 100) return number.toFixed(1);
-  return String(Math.round(number));
-}
 
 function levelClass(level) {
   return `risk-pill risk-pill--${level.toLowerCase()}`;
@@ -166,13 +160,10 @@ function RiskPrediction() {
           <div className="risk-prediction__section-heading">
             <h2>Map</h2>
             <div className="risk-prediction__legend" aria-label="Map legend">
-              <span>
-                <i className="risk-prediction__legend-line risk-prediction__legend-line--selected" />
-                Selected route
-              </span>
+              <span>Solid line: selected route, coloured by risk</span>
               <span>
                 <i className="risk-prediction__legend-line risk-prediction__legend-line--high" />
-                High risk
+                High
               </span>
               <span>
                 <i className="risk-prediction__legend-line risk-prediction__legend-line--medium" />
@@ -181,6 +172,10 @@ function RiskPrediction() {
               <span>
                 <i className="risk-prediction__legend-line risk-prediction__legend-line--low" />
                 Low
+              </span>
+              <span>
+                <i className="risk-prediction__legend-line risk-prediction__legend-line--other" />
+                Other routes
               </span>
             </div>
           </div>
@@ -258,6 +253,8 @@ function RiskPrediction() {
                       </dd>
                     </div>
                   </dl>
+
+                  <RiskScale average={route.risk?.score} peak={route.risk?.maxScore} />
 
                   <p className="risk-prediction__route-detail">
                     {Number.isFinite(route.risk?.highRiskSegmentCount)

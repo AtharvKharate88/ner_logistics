@@ -11,10 +11,6 @@ import {
 
 import L from "leaflet";
 
-import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
-import markerIcon from "leaflet/dist/images/marker-icon.png";
-import markerShadow from "leaflet/dist/images/marker-shadow.png";
-
 import {
   geometryToLatLngs,
   normalizeRiskLevel,
@@ -26,69 +22,36 @@ import "./RouteMap.css";
 const CARTO_API_KEY =
   import.meta.env.VITE_CARTO_API_KEY;
 
-// Fix default Leaflet marker icons
-delete L.Icon.Default.prototype._getIconUrl;
+// Map pins in the site's own colours
+const pin = (kind) =>
+  L.divIcon({
+    className: `map-pin map-pin--${kind}`,
+    html: "<span></span>",
+    iconSize: [24, 32],
+    iconAnchor: [12, 30],
+    popupAnchor: [0, -28],
+  });
 
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-});
+const PINS = { origin: pin("origin"), destination: pin("destination") };
+
+const RISK_COLOURS = { LOW: "#7ed63e", MEDIUM: "#f5d33b", HIGH: "#e4472e" };
 
 const NER_CENTER = [26.2, 92.9];
 const NER_ZOOM = 6;
 
-// Decide route stroke styling
-function routeStroke(
-  route,
-  recommendedId,
-  selectedId
-) {
-  const isSelected =
-    route.routeId === selectedId;
-
-  const isRecommended =
-    route.routeId === recommendedId;
-
-  const level =
-    normalizeRiskLevel(
-      route?.risk?.level
-    );
-
-  // Selected route
-  if (isSelected) {
-    return {
-      color: "#52B788",
-      weight: 6,
-      opacity: 1,
-    };
+// The selected route is solid and coloured by its risk; the others are dashed.
+function routeStroke(route, recommendedId, selectedId) {
+  if (route.routeId === selectedId) {
+    const level = normalizeRiskLevel(route?.risk?.level);
+    // Leaflet keeps the old dashes on a restyle unless they are cleared.
+    return { color: RISK_COLOURS[level] || "#d9b873", weight: 6, opacity: 1, dashArray: null };
   }
 
-  // Other routes are coloured by risk level, so only the selected
-  // route is green. The recommended one is just a little thicker.
-  const weightBoost = isRecommended ? 1 : 0;
-
-  if (level === "HIGH") {
-    return {
-      color: "#E63946",
-      weight: 3.5 + weightBoost,
-      opacity: 0.85,
-    };
-  }
-
-  if (level === "MEDIUM") {
-    return {
-      color: "#F4A261",
-      weight: 3.5 + weightBoost,
-      opacity: 0.85,
-    };
-  }
-
-  // Low risk or unknown
   return {
-    color: "#8AA399",
-    weight: 3.5 + weightBoost,
-    opacity: 0.85,
+    color: "#f0e9d2",
+    weight: route.routeId === recommendedId ? 3.5 : 2.5,
+    opacity: 0.65,
+    dashArray: "8 8",
   };
 }
 
@@ -291,7 +254,7 @@ function RouteMap({
       className={`route-map ${className}`}
       aria-label="Route map"
     >
-      <div className="route-map__frame">
+      <div className="route-map__frame" data-lenis-prevent>
 
         <MapContainer
           center={NER_CENTER}
@@ -353,16 +316,7 @@ function RouteMap({
                     latLngs
                   }
 
-                  pathOptions={{
-                    color:
-                      style.color,
-
-                    weight:
-                      style.weight,
-
-                    opacity:
-                      style.opacity,
-                  }}
+                  pathOptions={style}
                 />
               );
             }
@@ -379,6 +333,8 @@ function RouteMap({
                 position={
                   marker.position
                 }
+
+                icon={PINS[marker.key]}
               >
                 <Popup>
                   {

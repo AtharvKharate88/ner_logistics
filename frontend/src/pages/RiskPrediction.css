@@ -1,491 +1,74 @@
-.risk-prediction {
-  min-height: calc(100vh - var(--navbar-height));
-  background: var(--color-forest-bg);
-  color: var(--color-forest-text);
-}
+.risk-prediction__main { display: flex; flex-direction: column; gap: 2rem; }
+.risk-prediction__header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.risk-prediction__context { font-family: var(--font-display); font-style: italic; font-size: 1.2rem; color: var(--gold); }
+.risk-prediction__trip { margin-top: 0.4rem; color: var(--cream-soft); }
+.risk-prediction__notice { padding: 0.8rem 1rem; background: rgba(245, 211, 59, 0.12); border: 1px solid rgba(245, 211, 59, 0.4); }
 
-.risk-prediction__main {
-  width: 100%;
-  max-width: var(--content-max-width);
-  margin-inline: auto;
-  padding: var(--space-8) var(--space-6) var(--space-12);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
+.risk-prediction__panel { padding: 1.5rem; background: var(--olive-panel); border: 1px solid var(--line); }
+.risk-prediction__panel-intro { font-size: 0.88rem; color: var(--cream-muted); }
+.risk-prediction__section-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.6rem; margin-bottom: 1rem; }
+.risk-prediction__section-heading p { font-size: 0.86rem; color: var(--cream-muted); }
+.risk-prediction__legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.8rem; color: var(--cream-soft); }
+.risk-prediction__legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.risk-prediction__legend-line { width: 24px; height: 4px; }
+.risk-prediction__legend-line--high { background: var(--risk-high); }
+.risk-prediction__legend-line--medium { background: var(--risk-medium); }
+.risk-prediction__legend-line--low { background: var(--risk-low); }
+.risk-prediction__legend-line--other { height: 0; border-top: 3px dashed var(--cream); }
+.risk-prediction__map { display: flex; height: 32rem; }
 
-/* ---------- Shared bits ---------- */
-
-.risk-prediction__panel {
-  padding: var(--space-5) var(--space-6);
-  border: 1px solid var(--color-forest-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-forest-surface);
-}
-
-.risk-prediction__panel h2,
-.risk-prediction__section-heading h2 {
-  font-size: var(--font-lg);
-  font-weight: 600;
-}
-
-.risk-prediction__panel-intro {
-  margin-top: var(--space-1);
-  color: var(--color-forest-text-soft);
-  font-size: var(--font-sm);
-}
-
-.risk-prediction__section-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-6);
-  margin-bottom: var(--space-4);
-}
-
-.risk-prediction__section-heading p {
-  color: var(--color-forest-muted);
-  font-size: var(--font-sm);
-}
-
-.risk-prediction__button,
-.risk-prediction__back {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.5rem;
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius-md);
-  font-size: var(--font-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-.risk-prediction__button {
-  background: var(--color-forest-primary);
-  color: #fff;
-}
-
-.risk-prediction__button:hover {
-  background: #367f5f;
-}
-
-.risk-prediction__back {
-  border: 1px solid var(--color-forest-border);
-  background: transparent;
-  color: var(--color-forest-text);
-}
-
-.risk-prediction__back:hover {
-  border-color: var(--color-forest-accent);
-  background: var(--color-forest-hover);
-}
-
-/* Risk level pill: colour plus a text label, never colour alone. */
-.risk-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  font-size: var(--font-xs);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.risk-pill::before {
-  content: "";
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.risk-pill--high {
-  background: rgba(230, 57, 70, 0.16);
-  color: #f2a0a6;
-}
-
-.risk-pill--medium {
-  background: rgba(244, 162, 97, 0.16);
-  color: #f6bf8e;
-}
-
-.risk-pill--low {
-  background: rgba(82, 183, 136, 0.16);
-  color: var(--color-forest-accent-soft);
-}
-
-.risk-pill--unknown {
-  background: rgba(138, 163, 153, 0.16);
-  color: var(--color-forest-muted);
-}
-
-/* ---------- Empty state ---------- */
-
-.risk-prediction__empty {
-  max-width: 30rem;
-  margin: var(--space-10) auto 0;
-  padding: var(--space-8);
-  border: 1px solid var(--color-forest-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-forest-surface);
-  text-align: center;
-}
-
-.risk-prediction__empty h1 {
-  font-size: var(--font-2xl);
-}
-
-.risk-prediction__empty p {
-  margin: var(--space-3) 0 var(--space-6);
-  color: var(--color-forest-text-soft);
-}
-
-/* ---------- Header ---------- */
-
-.risk-prediction__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.risk-prediction__context {
-  color: var(--color-forest-accent-soft);
-  font-size: var(--font-sm);
-  font-weight: 600;
-}
-
-.risk-prediction__header h1 {
-  margin-top: var(--space-1);
-  font-size: clamp(1.6rem, 2.4vw, 2rem);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-
-.risk-prediction__header h1 span[aria-hidden="true"] {
-  color: var(--color-forest-muted);
-  font-weight: 400;
-}
-
-.risk-prediction__trip {
-  margin-top: var(--space-2);
-  color: var(--color-forest-text-soft);
-}
-
-.risk-prediction__trip span {
-  color: var(--color-forest-muted);
-}
-
-.risk-prediction__notice {
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--color-forest-border);
-  border-left: 3px solid var(--color-forest-info);
-  border-radius: var(--radius-md);
-  background: var(--color-forest-surface);
-  color: var(--color-forest-text-soft);
-}
-
-/* ---------- Map ---------- */
-
-.risk-prediction__map-section .risk-prediction__section-heading {
-  margin-bottom: var(--space-4);
-}
-
-.risk-prediction__map .route-map__frame {
-  height: 26rem;
-}
-
-.risk-prediction__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  color: var(--color-forest-text-soft);
-  font-size: var(--font-sm);
-}
-
-.risk-prediction__legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.risk-prediction__legend-line {
-  display: inline-block;
-  width: 1.25rem;
-  height: 4px;
-  border-radius: 2px;
-}
-
-.risk-prediction__legend-line--selected {
-  height: 5px;
-  background: #52b788;
-}
-
-.risk-prediction__legend-line--high {
-  background: #e63946;
-}
-
-.risk-prediction__legend-line--medium {
-  background: #f4a261;
-}
-
-.risk-prediction__legend-line--low {
-  background: #8aa399;
-}
-
-/* ---------- Route cards ---------- */
-
-.risk-prediction__route-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  gap: var(--space-4);
-}
-
+.risk-prediction__route-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.2rem; }
 .risk-prediction__route-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  width: 100%;
-  padding: var(--space-5);
-  border: 1px solid var(--color-forest-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-forest-surface);
-  color: inherit;
+  gap: 1rem;
+  padding: 1.3rem;
   text-align: left;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  color: var(--cream);
+  background: rgba(34, 44, 24, 0.7);
+  border: 1px solid var(--line);
+  transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
 }
+.risk-prediction__route-card:hover { transform: perspective(700px) rotateX(3deg) translateY(-4px); border-color: var(--gold-light); }
+.risk-prediction__route-card.is-selected { background: var(--olive-raised); border-color: var(--gold); box-shadow: 0 18px 36px rgba(0, 0, 0, 0.4); }
+.risk-prediction__route-card-header { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.risk-prediction__route-name strong { font-family: var(--font-display); font-size: 1.7rem; }
+.risk-prediction__recommended { margin-left: 0.6rem; font-size: 0.75rem; color: var(--gold); }
+.risk-pill { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.risk-pill::before { content: ""; width: 10px; height: 10px; background: var(--cream-muted); }
+.risk-pill--low::before { background: var(--risk-low); }
+.risk-pill--medium::before { background: var(--risk-medium); }
+.risk-pill--high::before { background: var(--risk-high); }
+.risk-prediction__metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--line-soft); }
+.risk-prediction__metrics dt { font-size: 0.75rem; color: var(--gold); }
+.risk-prediction__metrics dd { font-family: var(--font-display); font-size: 1.8rem; font-weight: 600; }
+.risk-prediction__metrics small { font-family: var(--font-family); font-size: 0.75rem; color: var(--cream-muted); }
+.risk-prediction__route-detail { font-size: 0.82rem; color: var(--cream-soft); }
+.risk-prediction__route-incidents { font-size: 0.82rem; color: var(--cream-muted); }
+.risk-prediction__route-incidents.has-incidents { font-weight: 600; color: var(--risk-high-text); }
 
-.risk-prediction__route-card:hover {
-  border-color: rgba(82, 183, 136, 0.55);
-}
+.risk-prediction__explain { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; align-items: start; }
+.risk-prediction__reasons { margin-top: 0.8rem; }
+.risk-prediction__reasons li { padding: 0.6rem 0; border-top: 1px solid var(--line-soft); color: var(--cream-soft); }
+.risk-prediction__caution { margin-top: 0.8rem; padding: 0.7rem 0.9rem; font-size: 0.88rem; border: 1px solid var(--risk-high); background: rgba(228, 71, 46, 0.12); }
+.risk-prediction__key div { margin-top: 0.9rem; }
+.risk-prediction__key dt { font-weight: 600; color: var(--gold); font-size: 0.88rem; }
+.risk-prediction__key dd { font-size: 0.88rem; color: var(--cream-soft); }
 
-.risk-prediction__route-card.is-selected {
-  border-color: var(--color-forest-accent);
-  background: var(--color-forest-surface-elevated);
-  box-shadow: inset 0 0 0 1px var(--color-forest-accent);
-}
+.risk-prediction__incident-list { margin-top: 1rem; }
+.risk-prediction__incident { padding: 0.9rem 0; border-top: 1px solid var(--line); }
+.risk-prediction__incident-head { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.risk-prediction__incident-head strong { font-family: var(--font-display); font-size: 1.35rem; text-transform: capitalize; }
+.risk-prediction__severity { padding: 0.2rem 0.6rem; font-size: 0.78rem; font-weight: 600; text-transform: capitalize; border: 1.5px solid currentColor; }
+.risk-prediction__severity--low { color: var(--risk-low); }
+.risk-prediction__severity--medium { color: var(--risk-medium); }
+.risk-prediction__severity--high, .risk-prediction__severity--critical { color: var(--risk-high-text); }
+.risk-prediction__incident-distance { font-size: 0.8rem; color: var(--cream-muted); }
 
-.risk-prediction__route-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
+.risk-prediction__empty { display: grid; justify-items: center; gap: 0.9rem; padding: 6rem 1rem; text-align: center; background: var(--olive-panel); border: 1px solid var(--line); }
+.risk-prediction__empty p { max-width: 28rem; color: var(--cream-soft); }
 
-.risk-prediction__route-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-.risk-prediction__route-name strong {
-  font-size: var(--font-lg);
-  font-weight: 600;
-}
-
-.risk-prediction__recommended {
-  color: var(--color-forest-accent-soft);
-  font-size: var(--font-xs);
-  font-weight: 600;
-}
-
-.risk-prediction__metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) var(--space-3);
-  margin: 0;
-  padding-block: var(--space-4);
-  border-block: 1px solid var(--color-forest-border);
-}
-
-.risk-prediction__metrics dt {
-  color: var(--color-forest-muted);
-  font-size: var(--font-xs);
-}
-
-.risk-prediction__metrics dd {
-  margin: 0.15rem 0 0;
-  font-size: var(--font-xl);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.risk-prediction__metrics small {
-  color: var(--color-forest-muted);
-  font-size: var(--font-sm);
-  font-weight: 400;
-}
-
-.risk-prediction__route-detail {
-  color: var(--color-forest-text-soft);
-  font-size: var(--font-sm);
-}
-
-.risk-prediction__route-detail span {
-  color: var(--color-forest-muted);
-}
-
-.risk-prediction__route-incidents {
-  color: var(--color-forest-muted);
-  font-size: var(--font-sm);
-}
-
-.risk-prediction__route-incidents.has-incidents {
-  color: #f6bf8e;
-  font-weight: 600;
-}
-
-/* ---------- Explanation ---------- */
-
-.risk-prediction__explain {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-  align-items: start;
-}
-
-.risk-prediction__reasons {
-  display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.risk-prediction__reasons li {
-  position: relative;
-  padding-left: 1.1rem;
-  color: var(--color-forest-text-soft);
-  line-height: 1.55;
-}
-
-.risk-prediction__reasons li::before {
-  content: "";
-  position: absolute;
-  top: 0.6em;
-  left: 0;
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 50%;
-  background: var(--color-forest-accent);
-}
-
-.risk-prediction__caution {
-  margin-top: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--color-warning);
-  border-radius: var(--radius-sm);
-  background: rgba(244, 162, 97, 0.08);
-  color: var(--color-forest-text-soft);
-  font-size: var(--font-sm);
-}
-
-.risk-prediction__key {
-  display: grid;
-  gap: var(--space-4);
-  margin: var(--space-4) 0 0;
-}
-
-.risk-prediction__key dt {
-  font-weight: 600;
-  font-size: var(--font-sm);
-}
-
-.risk-prediction__key dd {
-  margin: 0.2rem 0 0;
-  color: var(--color-forest-text-soft);
-  font-size: var(--font-sm);
-  line-height: 1.55;
-}
-
-/* ---------- Incidents ---------- */
-
-.risk-prediction__incident-list {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-
-.risk-prediction__incident {
-  padding: var(--space-4);
-  border: 1px solid var(--color-forest-border);
-  border-radius: var(--radius-md);
-  background: var(--color-forest-bg);
-}
-
-.risk-prediction__incident-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.risk-prediction__incident-head strong {
-  text-transform: capitalize;
-}
-
-.risk-prediction__incident p {
-  margin-top: var(--space-2);
-  color: var(--color-forest-text-soft);
-  font-size: var(--font-sm);
-}
-
-.risk-prediction__incident-distance {
-  color: var(--color-forest-muted) !important;
-}
-
-.risk-prediction__severity {
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  background: rgba(138, 163, 153, 0.16);
-  color: var(--color-forest-text-soft);
-  font-size: var(--font-xs);
-  font-weight: 600;
-  text-transform: capitalize;
-}
-
-.risk-prediction__severity--high,
-.risk-prediction__severity--critical {
-  background: rgba(230, 57, 70, 0.16);
-  color: #f2a0a6;
-}
-
-.risk-prediction__severity--medium {
-  background: rgba(244, 162, 97, 0.16);
-  color: #f6bf8e;
-}
-
-/* ---------- Responsive ---------- */
-
-@media (max-width: 64rem) {
-  .risk-prediction__main {
-    padding-inline: var(--space-4);
-  }
-
-  .risk-prediction__explain {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 48rem) {
-  .risk-prediction__main {
-    padding-block: var(--space-5) var(--space-10);
-    gap: var(--space-6);
-  }
-
-  .risk-prediction__panel {
-    padding: var(--space-4);
-  }
-
-  .risk-prediction__map .route-map__frame {
-    height: 20rem;
-  }
-
-  .risk-prediction__back {
-    width: 100%;
-  }
+@media (max-width: 52rem) {
+  .risk-prediction__explain { grid-template-columns: minmax(0, 1fr); }
+  .risk-prediction__map { height: 22rem; }
 }

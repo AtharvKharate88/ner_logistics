@@ -17,6 +17,7 @@ vi.mock("react-leaflet", async () => {
         "data-testid": "map-line",
         "data-points": positions.length,
         "data-weight": pathOptions?.weight,
+        "data-dash": String(pathOptions?.dashArray),
       }),
     useMap: () => map,
   };

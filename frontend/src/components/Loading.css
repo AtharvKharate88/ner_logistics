@@ -1,65 +1,26 @@
-.loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 12rem;
-  padding: var(--space-6);
-}
-
+.loading { display: grid; place-items: center; padding: 1.5rem; }
 .loading--full {
   position: absolute;
   inset: 0;
-  z-index: 500;
-  min-height: 100%;
-  border-radius: var(--radius-lg);
-  background: rgba(11, 28, 21, 0.72);
+  z-index: 800;
+  background: rgba(20, 27, 14, 0.78);
+  backdrop-filter: blur(3px);
 }
+.loading__panel { display: flex; flex-direction: column; align-items: center; gap: 0.8rem; max-width: 22rem; text-align: center; }
 
-.loading__panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 22rem;
-  padding: var(--space-6) var(--space-8);
-  border: 1px solid var(--color-forest-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-forest-surface);
-  box-shadow: var(--shadow-lg);
-  text-align: center;
-}
-
+/* A road that draws itself while the engine searches */
 .loading__spinner {
-  width: 2rem;
-  height: 2rem;
-  margin-bottom: var(--space-2);
-  border: 3px solid var(--color-forest-border);
-  border-top-color: var(--color-forest-accent);
-  border-radius: 50%;
-  animation: loading-spin 0.9s linear infinite;
+  width: 180px;
+  height: 46px;
+  background: var(--gold);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 46'%3E%3Cpath d='M4 40 C40 40 36 8 70 12 S108 42 134 30 S160 8 176 6' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 46'%3E%3Cpath d='M4 40 C40 40 36 8 70 12 S108 42 134 30 S160 8 176 6' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: loading-road 1.8s ease-in-out infinite;
 }
+.loading__message { font-family: var(--font-display); font-size: 1.6rem; font-weight: 600; }
+.loading__detail { font-size: 0.88rem; color: var(--cream-soft); }
 
-.loading__message {
-  color: var(--color-forest-text);
-  font-size: var(--font-base);
-  font-weight: 600;
-}
-
-.loading__detail {
-  color: var(--color-forest-text-soft);
-  font-size: var(--font-sm);
-  line-height: 1.5;
-}
-
-@keyframes loading-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .loading__spinner {
-    animation-duration: 2.4s;
-  }
+@keyframes loading-road {
+  0% { clip-path: inset(0 100% 0 0); }
+  70%, 100% { clip-path: inset(0 0 0 0); }
 }
