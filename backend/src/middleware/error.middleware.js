@@ -1,3 +1,5 @@
+const fs = require('fs');
+
 class AppError extends Error {
   constructor(message, statusCode = 500) {
     super(message);
@@ -13,7 +15,34 @@ const notFoundHandler = (req, res) => {
   });
 };
 
-const errorHandler = (err, req, res, next) => {
+// Upload and database validation errors are the client's fault, not a crash.
+const toClientError = (err) => {
+  if (err.name === 'MulterError') {
+    return new AppError(
+      err.code === 'LIMIT_FILE_SIZE' ? 'Photo must be 5 MB or smaller.' : 'Invalid photo upload.',
+      400
+    );
+  }
+
+  if (err.name === 'ValidationError' && err.errors) {
+    return new AppError(`Invalid value for: ${Object.keys(err.errors).join(', ')}.`, 400);
+  }
+
+  if (err.name === 'CastError') {
+    return new AppError(`Invalid value for: ${err.path}.`, 400);
+  }
+
+  return err;
+};
+
+const errorHandler = (error, req, res, next) => {
+  // A rejected request must not leave its uploaded photo behind.
+  if (req.file?.path) {
+    fs.unlink(req.file.path, () => {});
+  }
+
+  const err = toClientError(error);
+
   if (res.headersSent) {
     return next(err);
   }

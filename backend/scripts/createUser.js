@@ -28,7 +28,9 @@ const createUser = async () => {
   }
 
   try {
-    await mongoose.connect(process.env.MONGO_URI);
+    await mongoose.connect(
+      process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/ner-logistics'
+    );
 
     const existingUser = await User.findOne({ username });
 
@@ -44,7 +46,7 @@ const createUser = async () => {
       passwordHash,
       role,
       name,
-      officerId: officerId || null
+      officerId: officerId || undefined
     });
 
     console.log('User created successfully.');

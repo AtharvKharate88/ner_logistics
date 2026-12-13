@@ -1,6 +1,7 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const { AppError } = require('./error.middleware');
 
 const uploadDir = path.join(process.cwd(), 'uploads', 'incidents');
 
@@ -29,7 +30,7 @@ const fileFilter = (req, file, cb) => {
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Only JPG, PNG, and WEBP images are allowed.'));
+    cb(new AppError('Only JPG, PNG, and WEBP images are allowed.', 400));
   }
 };
 

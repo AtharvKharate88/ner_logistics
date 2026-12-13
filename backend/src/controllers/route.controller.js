@@ -46,26 +46,6 @@ const getRouteById = async (req, res, next) => {
 
 const createIncident = async (req, res, next) => {
   try {
-    console.log('UPLOAD DEBUG:', req.file);
-    const {
-      latitude,
-      longitude,
-      type,
-      severity,
-      description
-    } = req.body || {};
-
-    if (
-      latitude === undefined ||
-      longitude === undefined ||
-      !type
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: 'Latitude, longitude, and type are required.'
-      });
-    }
-
     const photoUrl = req.file
         ? `${req.protocol}://${req.get('host')}/uploads/incidents/${req.file.filename}`
         : null;
@@ -73,11 +53,7 @@ const createIncident = async (req, res, next) => {
     const { incident, alert } =
       await incidentService.createIncident({
         reportedBy: req.user?._id,
-        latitude: Number(latitude),
-        longitude: Number(longitude),
-        type,
-        severity: severity || 'MEDIUM',
-        description: description || '',
+        ...req.validatedIncident,
         photoUrl
       });
 

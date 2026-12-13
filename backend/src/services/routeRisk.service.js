@@ -242,8 +242,6 @@ const planRouteWithRisk = async (validated) => {
     status: 'REPORTED'
   }).lean();
 
-  console.log('CURRENT INCIDENTS:', currentIncidents);
-  console.log('IS ARRAY:', Array.isArray(currentIncidents));
   // Check each route against the current incidents.
   for (const route of routes) {
     route.currentIncidents = findIncidentsNearRoute(
