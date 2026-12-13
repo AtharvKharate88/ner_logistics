@@ -1,12 +1,12 @@
 import { NavLink } from "react-router-dom";
 import "./Sidebar.css";
-import { isFieldOfficer } from "../utils/auth";
+import { useAuth } from "../auth/AuthContext";
 
 const SIDEBAR_SECTIONS = [
   {
     id: "overview",
     label: "Overview",
-    fieldOfficerOnly: true,
+    roles: ["FIELD_OFFICER"],
     items: [
       {
         to: "/dashboard",
@@ -58,7 +58,7 @@ const SIDEBAR_SECTIONS = [
   {
     id: "field-officer",
     label: "Field Officer",
-    fieldOfficerOnly: true,
+    roles: ["FIELD_OFFICER"],
     items: [
       {
         to: "/field-officer/report",
@@ -76,6 +76,35 @@ const SIDEBAR_SECTIONS = [
               stroke="currentColor"
               strokeWidth="1.6"
               strokeLinecap="round"
+            />
+          </svg>
+        ),
+      },
+    ],
+  },
+
+  {
+    id: "admin",
+    label: "Administration",
+    roles: ["ADMIN"],
+    items: [
+      {
+        to: "/admin",
+        label: "Admin Panel",
+        icon: (
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12 3.5 19 7v5.2c0 4.3-2.9 6.9-7 8.3-4.1-1.4-7-4-7-8.3V7l7-3.5Z"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+            <path
+              d="m9 12 2.2 2.2L15.5 10"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             />
           </svg>
         ),
@@ -181,7 +210,7 @@ function Sidebar({ isOpen = false, onClose }) {
     }
   };
 
-  const fieldOfficer = isFieldOfficer();
+  const { user } = useAuth();
 
   return (
     <>
@@ -266,7 +295,7 @@ function Sidebar({ isOpen = false, onClose }) {
           {SIDEBAR_SECTIONS
             .filter(
               (section) =>
-                !section.fieldOfficerOnly || fieldOfficer
+                !section.roles || section.roles.includes(user?.role)
             )
             .map((section) => (
               <div

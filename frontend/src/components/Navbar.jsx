@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { isFieldOfficer, logout } from "../utils/auth";
+import { startTransition, useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+import { homeFor } from "../utils/auth";
 import "./Navbar.css";
 
 const NAV_ITEMS = [
@@ -14,14 +15,16 @@ function Navbar({ onMenuClick }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const navigate = useNavigate();
 
-  // Re-read login state on every navigation (login and logout both navigate).
-  useLocation();
-  const loggedIn = isFieldOfficer();
+  const { user, signOut } = useAuth();
 
   const handleLogout = () => {
-    logout();
     setIsMenuOpen(false);
-    navigate("/");
+    // Leave the page and sign out in one render, or a protected page would
+    // send us to the login screen first.
+    startTransition(() => {
+      navigate("/");
+      signOut();
+    });
   };
 
   const handleToggle = () => {
@@ -163,34 +166,45 @@ function Navbar({ onMenuClick }) {
           ))}
 
           <div className="navbar__auth">
-            {loggedIn ? (
+            {user ? (
               <>
-                <NavLink
-                  to="/dashboard"
-                  className={({ isActive }) =>
-                    `navbar__link${isActive ? " navbar__link--active" : ""}`
-                  }
-                  onClick={closeMenu}
-                >
-                  Dashboard
-                </NavLink>
+                {user.role !== "USER" ? (
+                  <NavLink
+                    to={homeFor(user.role)}
+                    className={({ isActive }) =>
+                      `navbar__link${isActive ? " navbar__link--active" : ""}`
+                    }
+                    onClick={closeMenu}
+                  >
+                    {user.role === "ADMIN" ? "Admin" : "Dashboard"}
+                  </NavLink>
+                ) : null}
 
                 <button
                   type="button"
                   className="navbar__login-button"
                   onClick={handleLogout}
+                  title={`Signed in as ${user.name}`}
                 >
                   Log out
                 </button>
               </>
             ) : (
-              <Link
-                to="/field-officer/login"
-                className="navbar__login-button"
-                onClick={closeMenu}
-              >
-                Field officer login
-              </Link>
+              <>
+                <NavLink
+                  to="/signup"
+                  className={({ isActive }) =>
+                    `navbar__link${isActive ? " navbar__link--active" : ""}`
+                  }
+                  onClick={closeMenu}
+                >
+                  Sign up
+                </NavLink>
+
+                <Link to="/login" className="navbar__login-button" onClick={closeMenu}>
+                  Log in
+                </Link>
+              </>
             )}
           </div>
         </nav>

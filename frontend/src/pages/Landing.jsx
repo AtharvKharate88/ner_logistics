@@ -209,10 +209,11 @@ function Landing() {
               <h3>Report problems on the road</h3>
               <p>
                 Field officers can log landslides, floods and road damage with a
-                photo and GPS location. Reports near a route appear on its card.
+                photo and GPS location. Once an administrator
+                approves a report, it appears on nearby routes.
               </p>
-              <Link to="/field-officer/login" className="landing__link">
-                Field officer login
+              <Link to="/login" className="landing__link">
+                Log in
               </Link>
             </article>
           </div>
@@ -301,8 +302,8 @@ function Landing() {
                 incidents and see your recent reports.
               </p>
             </div>
-            <Link to="/field-officer/login" className="landing__button landing__button--secondary">
-              Field officer login
+            <Link to="/login" className="landing__button landing__button--secondary">
+              Log in
             </Link>
           </div>
         </div>

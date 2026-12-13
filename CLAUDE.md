@@ -77,8 +77,9 @@ Data sources (inferred from file formats): roads = OpenStreetMap; rainfall = IMD
 Risk scoring thresholds and weights live in `route-engine/src/risk/config.py` and are env-overridable (`RISK_PREDICTIONS_PATH`, `ROUTE_RISK_MIN_COVERAGE`, `ROUTE_RISK_HIGH_THRESHOLD`, `ROUTE_RISK_MEDIUM_THRESHOLD`, `ROUTE_DISTANCE_WEIGHT`, `ROUTE_RISK_WEIGHT`). The risk score is a relative anomaly index, not a calibrated probability.
 
 ### Backend
-- All routers are mounted under `/api` in `server.js` (`auth.routes`, `route.routes`, `risk.routes`). Express also serves `uploads/` statically (incident photos via multer).
-- Auth: JWT (`middleware/auth.middleware.js`) + roles `ADMIN` / `FIELD_OFFICER` (`middleware/role.middleware.js`). Incident creation and `/api/field-officer/incidents` require `FIELD_OFFICER`. Frontend stores `ner_token` / `ner_user` in localStorage (`utils/auth.js`).
+- All routers are mounted under `/api` in `server.js` (`auth.routes`, `route.routes`, `risk.routes`, `admin.routes`). Express also serves `uploads/` statically (incident photos via multer).
+- Auth: JWT (`middleware/auth.middleware.js`) + roles `USER` / `FIELD_OFFICER` / `ADMIN` (`middleware/role.middleware.js`). Public sign-up (`/api/auth/register`) only ever creates `USER`; officers and admins are created by an admin (`/api/admin/users`), the first admin with `scripts/createUser.js`. Route planning works anonymously (`optionalAuthenticate`); route history requires login and is per account (admins see all).
+- Incident lifecycle: `REPORTED` (awaiting review) → admin approves → `CONFIRMED` (Alert created) → `RESOLVED`, or → `REJECTED` with a reason shown to the officer. Only `CONFIRMED` incidents appear on planned routes. Transitions live in `services/admin.service.js`.
 - Errors: throw `AppError(message, statusCode)` from `middleware/error.middleware.js`; the global handler formats responses.
 - Mongoose models in `src/models/`.
 
@@ -88,4 +89,4 @@ The backend has parallel files with dot-case vs camelCase names. **The live ones
 Similarly in route-engine, `src/api.py` uses `src/route_finder.py` and `src/graph_builder.py`; `src/graph/`, `src/routing/`, `src/scoring/` are older scaffolding. In ml/, `*_backup.py` scripts are old copies.
 
 ### Frontend
-React Router pages in `src/pages/` (Landing, RoutePlanner, RiskPrediction, RouteHistory, Dashboard, FieldOfficerLogin, ReportIncident). Map rendering uses Leaflet/react-leaflet (`components/route-planner/RouteMap.jsx`, optional `VITE_CARTO_API_KEY`). Plain CSS files co-located with components; design tokens in `src/styles/variables.css`.
+React Router pages in `src/pages/` (Landing, Login, Signup, RoutePlanner, RiskPrediction, RouteHistory, Dashboard, ReportIncident, AdminPanel). Login state lives in `auth/AuthProvider.jsx` (`useAuth()`); guard pages with `components/RequireRole.jsx`, and call the API through `apiRequest` in `services/api.js`, which attaches the token and signs out on an expired one. Map rendering uses Leaflet/react-leaflet (`components/route-planner/RouteMap.jsx`, optional `VITE_CARTO_API_KEY`). Plain CSS files co-located with components; design tokens in `src/styles/variables.css`.

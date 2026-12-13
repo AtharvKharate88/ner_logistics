@@ -1,4 +1,4 @@
-.field-login {
+.auth {
   min-height: calc(100vh - var(--navbar-height));
   display: flex;
   align-items: center;
@@ -7,7 +7,7 @@
   color: var(--color-forest-text);
 }
 
-.field-login__container {
+.auth__container {
   width: 100%;
   max-width: 64rem;
   margin-inline: auto;
@@ -19,13 +19,13 @@
 
 /* ---------- Intro ---------- */
 
-.field-login__info h1 {
+.auth__info h1 {
   font-size: clamp(1.75rem, 3vw, 2.4rem);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 
-.field-login__description {
+.auth__description {
   max-width: 30rem;
   margin-top: var(--space-3);
   color: var(--color-forest-text-soft);
@@ -33,28 +33,28 @@
   line-height: 1.6;
 }
 
-.field-login__list-title {
+.auth__list-title {
   margin-top: var(--space-8);
   color: var(--color-forest-muted);
   font-size: var(--font-sm);
   font-weight: 500;
 }
 
-.field-login__list {
+.auth__list {
   display: grid;
   gap: var(--space-3);
   max-width: 30rem;
   margin-top: var(--space-3);
 }
 
-.field-login__list li {
+.auth__list li {
   position: relative;
   padding-left: 1.2rem;
   color: var(--color-forest-text-soft);
   line-height: 1.55;
 }
 
-.field-login__list li::before {
+.auth__list li::before {
   content: "";
   position: absolute;
   top: 0.6em;
@@ -67,7 +67,7 @@
 
 /* ---------- Card ---------- */
 
-.field-login__card {
+.auth__card {
   padding: var(--space-8) var(--space-6) var(--space-6);
   border: 1px solid var(--color-forest-border);
   border-radius: var(--radius-lg);
@@ -75,30 +75,30 @@
   box-shadow: var(--shadow-lg);
 }
 
-.field-login__card h2 {
+.auth__card h2 {
   font-size: var(--font-xl);
 }
 
-.field-login__form {
+.auth__form {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   margin-top: var(--space-5);
 }
 
-.field-login__group {
+.auth__group {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.field-login__group label {
+.auth__group label {
   color: var(--color-forest-text-soft);
   font-size: var(--font-sm);
   font-weight: 500;
 }
 
-.field-login__group input {
+.auth__group input {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.6rem 0.85rem;
@@ -110,21 +110,21 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.field-login__group input:focus {
+.auth__group input:focus {
   outline: none;
   border-color: var(--color-forest-accent);
   box-shadow: 0 0 0 3px rgba(82, 183, 136, 0.22);
 }
 
-.field-login__password {
+.auth__password {
   position: relative;
 }
 
-.field-login__password input {
+.auth__password input {
   padding-right: 4rem;
 }
 
-.field-login__toggle {
+.auth__toggle {
   position: absolute;
   top: 50%;
   right: 0.4rem;
@@ -137,11 +137,11 @@
   font-weight: 600;
 }
 
-.field-login__toggle:hover {
+.auth__toggle:hover {
   background: var(--color-forest-hover);
 }
 
-.field-login__error {
+.auth__error {
   padding: var(--space-3) var(--space-4);
   border-left: 3px solid var(--color-risk-high);
   border-radius: var(--radius-sm);
@@ -150,7 +150,7 @@
   font-size: var(--font-sm);
 }
 
-.field-login__button {
+.auth__button {
   min-height: 2.75rem;
   margin-top: var(--space-1);
   border-radius: var(--radius-md);
@@ -161,15 +161,15 @@
   transition: background-color 0.2s ease, opacity 0.2s ease;
 }
 
-.field-login__button:hover:not(:disabled) {
+.auth__button:hover:not(:disabled) {
   background: #367f5f;
 }
 
-.field-login__button:disabled {
+.auth__button:disabled {
   opacity: 0.55;
 }
 
-.field-login__help {
+.auth__help {
   margin-top: var(--space-5);
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-forest-border);
@@ -180,22 +180,29 @@
 /* ---------- Responsive ---------- */
 
 @media (max-width: 52rem) {
-  .field-login {
+  .auth {
     align-items: flex-start;
     padding: var(--space-6) var(--space-4) var(--space-10);
   }
 
-  .field-login__container {
+  .auth__container {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
   }
 
-  .field-login__list-title,
-  .field-login__list {
+  .auth__list-title,
+  .auth__list {
     display: none;
   }
 
-  .field-login__card {
+  .auth__card {
     max-width: 28rem;
   }
+}
+
+.auth__link {
+  color: var(--color-forest-accent-soft);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
